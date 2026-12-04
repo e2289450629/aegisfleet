@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Shield,
   PauseCircle,
@@ -44,6 +44,16 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
   onResolveApproval,
 }) => {
   const [approvalIdx, setApprovalIdx] = useState(0);
+  const [pulseKey, setPulseKey] = useState<string | null>(null);
+  const latestApprovalId = approvals[0]?.id ?? null;
+
+  useEffect(() => {
+    if (!latestApprovalId) return;
+    setApprovalIdx(0);
+    setPulseKey(latestApprovalId);
+    const timer = window.setTimeout(() => setPulseKey(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [latestApprovalId]);
   const dailyPct = Math.min(
     100,
     Math.round((vault.dailySpentSats / Math.max(1, vault.dailySpendLimitSats)) * 100)
@@ -251,7 +261,9 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
 
         {currentApproval ? (
           <div
-            className={`approval-card ${currentApproval.status !== 'pending' ? 'resolved' : ''}`}
+            className={`approval-card ${currentApproval.status !== 'pending' ? 'resolved' : ''} ${
+              pulseKey === currentApproval.id ? 'just-queued' : ''
+            }`}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ fontWeight: 800, fontSize: '0.85rem' }} className="mono">
@@ -272,8 +284,19 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
             <p style={{ fontSize: '0.79rem', color: 'var(--ink-graphite)', lineHeight: 1.42 }}>
               {currentApproval.rationale}
             </p>
-            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-pewter)' }}>
-              Action Hash: {currentApproval.actionHash.slice(0, 22)}...
+            <div
+              className="mono"
+              style={{
+                fontSize: '0.72rem',
+                color: 'var(--ink-pewter)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span>ID: {currentApproval.id}</span>
+              <span>{currentApproval.createdAt.slice(11, 19)} UTC</span>
             </div>
 
             {currentApproval.status === 'pending' && (

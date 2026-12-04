@@ -1173,6 +1173,11 @@
   background: var(--vault-canvas);
 }
 
+.approval-card.just-queued {
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.42);
+  transition: box-shadow var(--dur-med) var(--ease-out);
+}
+
 .approval-actions {
   display: flex;
   align-items: center;

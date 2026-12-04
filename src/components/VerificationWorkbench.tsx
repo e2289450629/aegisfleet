@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   Fingerprint,
@@ -10,6 +10,8 @@ import {
   Zap,
   ShieldOff,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type {
   AgentEnsProfile,
@@ -91,6 +93,20 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
   eacBusyId,
 }) => {
   const [x402Testing, setX402Testing] = useState(false);
+  const [hcsPage, setHcsPage] = useState(0);
+  const HCS_PAGE_SIZE = 3;
+  const totalHcsPages = Math.max(1, Math.ceil(auditLogs.length / HCS_PAGE_SIZE));
+  const safeHcsPage = Math.min(hcsPage, totalHcsPages - 1);
+  const visibleAuditLogs = auditLogs.slice(
+    safeHcsPage * HCS_PAGE_SIZE,
+    safeHcsPage * HCS_PAGE_SIZE + HCS_PAGE_SIZE
+  );
+
+  // Jump back to page 1 automatically when a newer HCS sequence arrives
+  const latestSeq = auditLogs[0]?.sequenceNumber ?? 0;
+  useEffect(() => {
+    setHcsPage(0);
+  }, [latestSeq]);
   const [x402Result, setX402Result] = useState<{
     step1_challengeStatus: number;
     step2_paymentHeaderPreview: string;
@@ -263,21 +279,50 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
                 <span className="section-label">
                   Hedera Consensus Service (HCS) Immutable Audit Ledger
                 </span>
-                <a
-                  href={hedera.hcsExplorerUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="explorer-link"
-                  style={{ fontSize: '0.78rem' }}
-                >
-                  <span>Open HashScan Topic</span>
-                  <ExternalLink size={12} />
-                </a>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {auditLogs.length > HCS_PAGE_SIZE && (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <button
+                        type="button"
+                        className="zoom-btn"
+                        style={{ height: 24, padding: '0 5px' }}
+                        disabled={safeHcsPage === 0}
+                        onClick={() => setHcsPage((p) => Math.max(0, p - 1))}
+                        aria-label="Newer HCS records"
+                      >
+                        <ChevronLeft size={12} />
+                      </button>
+                      <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--ink-slate)', fontWeight: 600 }}>
+                        {safeHcsPage + 1}/{totalHcsPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="zoom-btn"
+                        style={{ height: 24, padding: '0 5px' }}
+                        disabled={safeHcsPage >= totalHcsPages - 1}
+                        onClick={() => setHcsPage((p) => Math.min(totalHcsPages - 1, p + 1))}
+                        aria-label="Older HCS records"
+                      >
+                        <ChevronRight size={12} />
+                      </button>
+                    </div>
+                  )}
+                  <a
+                    href={hedera.hcsExplorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="explorer-link"
+                    style={{ fontSize: '0.78rem' }}
+                  >
+                    <span>Open HashScan Topic</span>
+                    <ExternalLink size={12} />
+                  </a>
+                </div>
               </div>
 
-              {auditLogs.length > 0 ? (
-                <div className="hcs-list hcs-scroll-tape">
-                  {auditLogs.slice(0, 12).map((log) => (
+              {visibleAuditLogs.length > 0 ? (
+                <div className="hcs-list">
+                  {visibleAuditLogs.map((log) => (
                     <div key={`${log.topicId}-${log.sequenceNumber}-${log.missionId}`} className="hcs-item">
                       <div className="hcs-item-top">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

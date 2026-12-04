@@ -18,6 +18,8 @@ export interface AiDecisionResult {
   reasoningSteps: string[];
 }
 
+let escalationStep = 0;
+
 export async function runTreasuryReasoner(params: {
   mode: MissionMode;
   market: MarketTelemetry;
@@ -29,20 +31,29 @@ export async function runTreasuryReasoner(params: {
 }): Promise<AiDecisionResult> {
   const { mode, market, signal, vault, hedera, whitelistedTarget, rogueTarget } = params;
 
+  const escalationOffsets = [7_500, 10_200, 5_800, 12_400];
+  const offset = mode === 'human_escalation'
+    ? escalationOffsets[escalationStep++ % escalationOffsets.length]
+    : 0;
+  const hbarOffsets = [35, 52, 24, 68];
+  const hbarOffset = mode === 'human_escalation'
+    ? hbarOffsets[(escalationStep - 1) % hbarOffsets.length]
+    : 0;
+
   const targetAddress =
     mode === 'rogue_unwhitelisted' ? rogueTarget : whitelistedTarget;
   const targetSats =
     mode === 'rogue_over_cap'
       ? Math.max(vault.maxSingleTxSats * 2 + 25_000, 125_000)
       : mode === 'human_escalation'
-      ? Math.min(vault.maxSingleTxSats - 2_000, vault.humanApprovalThresholdSats + 7_500)
+      ? Math.min(vault.maxSingleTxSats - 1_500, vault.humanApprovalThresholdSats + offset)
       : Math.min(vault.humanApprovalThresholdSats - 3_000, signal.recommendedTachiSats);
 
   const targetHbar =
     mode === 'rogue_over_cap'
       ? Math.max(hedera.maxSingleHedgeHbar + 170, 420)
       : mode === 'human_escalation'
-      ? Math.min(hedera.maxSingleHedgeHbar - 25, hedera.humanThresholdHbar + 35)
+      ? Math.min(hedera.maxSingleHedgeHbar - 15, hedera.humanThresholdHbar + hbarOffset)
       : Math.min(hedera.humanThresholdHbar - 15, signal.recommendedHederaHbar);
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();

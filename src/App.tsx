@@ -257,6 +257,7 @@ export const App: React.FC = () => {
 
               <div className="workbench-col">
                 <PolicyControlColumn
+                  chains={data.chains}
                   market={data.market}
                   vault={data.vault}
                   hedera={data.hedera}

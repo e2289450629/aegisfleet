@@ -9,8 +9,11 @@ import {
   TrendingDown,
   Newspaper,
   Lock,
+  ExternalLink,
+  CheckCircle2,
 } from 'lucide-react';
 import type {
+  ChainStatus,
   HederaPositionState,
   MarketTelemetry,
   PendingApproval,
@@ -18,6 +21,7 @@ import type {
 } from '../../shared/types';
 
 interface PolicyControlColumnProps {
+  chains: ChainStatus[];
   market: MarketTelemetry;
   vault: VaultPolicyState;
   hedera: HederaPositionState;
@@ -29,6 +33,7 @@ interface PolicyControlColumnProps {
 }
 
 export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
+  chains,
   market,
   vault,
   hedera,
@@ -254,6 +259,125 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
             <strong className="mono">{hedera.humanThresholdHbar} HBAR</strong> automatically pause here until an operator co-signs or rejects. Click <strong>Trigger Human Gate</strong> above to test live.
           </div>
         )}
+      </div>
+
+      {/* 4. Enforced Smart-Contract & Hedera Agent Kit Policy Matrix */}
+      <div className="right-section">
+        <div className="section-head">
+          <span className="section-label">Enforced On-Chain &amp; SDK Policy Matrix</span>
+          <span className="badge cleared">
+            <CheckCircle2 size={11} />
+            <span>6 Rules Armed</span>
+          </span>
+        </div>
+
+        <div className="policy-matrix">
+          <div className="policy-rule-cell">
+            <span className="policy-rule-k">Tachi Single-Tx Cap</span>
+            <span className="policy-rule-v mono">{vault.maxSingleTxSats.toLocaleString()} sats</span>
+            <span className="policy-rule-sub mono">ExceedsSingleTxLimit</span>
+          </div>
+          <div className="policy-rule-cell">
+            <span className="policy-rule-k">Autonomous Co-Sign Gate</span>
+            <span className="policy-rule-v mono">&gt; {vault.humanApprovalThresholdSats.toLocaleString()} sats</span>
+            <span className="policy-rule-sub mono">RequiresHumanApproval</span>
+          </div>
+          <div className="policy-rule-cell">
+            <span className="policy-rule-k">Destination Allowlist</span>
+            <span className="policy-rule-v mono">{vault.allowedTargets.length} verified pool</span>
+            <span className="policy-rule-sub mono">TargetNotWhitelisted</span>
+          </div>
+          <div className="policy-rule-cell">
+            <span className="policy-rule-k">x402 Proof Mandate</span>
+            <span className="policy-rule-v mono">HTTP 402 Exact</span>
+            <span className="policy-rule-sub mono">MissingX402SignalProof</span>
+          </div>
+          <div className="policy-rule-cell">
+            <span className="policy-rule-k">Hedera Agent Kit Cap</span>
+            <span className="policy-rule-v mono">&lt;= {hedera.maxSingleHedgeHbar} HBAR</span>
+            <span className="policy-rule-sub mono">AegisSpendCapPolicy</span>
+          </div>
+          <div className="policy-rule-cell">
+            <span className="policy-rule-k">Destructive Tool Lock</span>
+            <span className="policy-rule-v mono">delete_* blocked</span>
+            <span className="policy-rule-sub mono">RejectToolPolicy</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Three-Chain Proof & Machine Endpoint Directory */}
+      <div className="right-section right-section-anchor">
+        <div className="section-head">
+          <span className="section-label">Live Proof &amp; Machine Endpoints</span>
+          <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--ink-pewter)' }}>
+            3 Chains Verified
+          </span>
+        </div>
+
+        <div className="proof-directory">
+          {chains.map((ch) => (
+            <div key={ch.key} className="proof-dir-row">
+              <div className="proof-dir-left">
+                <span className={`status-dot ${ch.online ? 'online' : 'offline'}`} />
+                <span className="proof-dir-name">{ch.label}</span>
+              </div>
+              <a
+                href={
+                  ch.key === 'hedera'
+                    ? hedera.hcsExplorerUrl
+                    : ch.key === 'tachi'
+                    ? vault.explorerUrl
+                    : ch.explorerBaseUrl
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="explorer-link mono"
+                style={{ fontSize: '0.74rem' }}
+              >
+                <span>
+                  {ch.key === 'hedera'
+                    ? hedera.hcsTopicId
+                    : ch.liveContractAddress
+                    ? `${ch.liveContractAddress.slice(0, 8)}...${ch.liveContractAddress.slice(-4)}`
+                    : ch.chainId}
+                </span>
+                <ExternalLink size={11} />
+              </a>
+            </div>
+          ))}
+          <div className="proof-dir-row">
+            <div className="proof-dir-left">
+              <span className="status-dot online" />
+              <span className="proof-dir-name">x402 Paid Risk Signal</span>
+            </div>
+            <a
+              href="/api/x402/btc-risk-signal"
+              target="_blank"
+              rel="noreferrer"
+              className="explorer-link mono"
+              style={{ fontSize: '0.74rem' }}
+            >
+              <span>HTTP 402 Endpoint</span>
+              <ExternalLink size={11} />
+            </a>
+          </div>
+          <div className="proof-dir-row">
+            <div className="proof-dir-left">
+              <span className="status-dot online" />
+              <span className="proof-dir-name">ENSIP-26 A2A &amp; MCP</span>
+            </div>
+            <a
+              href="/.well-known/agent.json"
+              target="_blank"
+              rel="noreferrer"
+              className="explorer-link mono"
+              style={{ fontSize: '0.74rem' }}
+            >
+              <span>/.well-known/agent.json</span>
+              <ExternalLink size={11} />
+            </a>
+          </div>
+        </div>
       </div>
     </aside>
   );

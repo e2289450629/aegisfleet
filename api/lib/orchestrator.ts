@@ -14,7 +14,9 @@ import {
   executeOrSimulateTachiGuard,
   setLocalVaultPaused,
   approveLocalActionHash,
+  resetLocalDemoBudget,
 } from './tachiVault.ts';
+import { signApprovalToken, verifyApprovalToken } from './security.ts';
 import { probeHederaTestnet, executeHederaDefiAndAudit } from './hederaAgent.ts';
 import {
   buildX402Challenge,
@@ -25,6 +27,7 @@ import {
 import { runTreasuryReasoner } from './geminiReasoner.ts';
 
 const pendingApprovalsStore: PendingApproval[] = [];
+const resolvedApprovalIds = new Set<string>();
 let lastMissionCache: MissionRun | null = null;
 
 export async function getFleetBootstrap(): Promise<FleetBootstrapResponse> {
@@ -266,10 +269,10 @@ export async function runMultiAgentMission(mode: MissionMode): Promise<MissionRu
     },
   });
 
-  // Queue Human-in-the-Loop approval item when escalated
+  // Queue Human-in-the-Loop approval item when escalated (signed with HMAC for stateless Vercel cold-starts)
   let pendingApproval: PendingApproval | undefined;
   if (tachiVerdict.verdict === 'ESCALATED') {
-    pendingApproval = {
+    const baseApproval = {
       id: `apr_${Date.now().toString(36)}_${randomBytes(2).toString('hex')}`,
       actionHash: tachiVerdict.actionHash,
       createdAt: new Date().toISOString(),
@@ -281,7 +284,11 @@ export async function runMultiAgentMission(mode: MissionMode): Promise<MissionRu
       thresholdSats: tachiData.vault.humanApprovalThresholdSats,
       rationale: aiDecision.summary,
       x402ReceiptHash: signal.receiptHash,
-      status: 'pending',
+      status: 'pending' as const,
+    };
+    pendingApproval = {
+      ...baseApproval,
+      approvalToken: signApprovalToken(baseApproval),
     };
     pendingApprovalsStore.unshift(pendingApproval);
   }
@@ -314,9 +321,23 @@ export async function runMultiAgentMission(mode: MissionMode): Promise<MissionRu
 
 export async function resolvePendingApproval(
   approvalId: string,
-  decision: 'approve' | 'reject'
+  decision: 'approve' | 'reject',
+  statelessSnapshot?: PendingApproval
 ): Promise<{ approval: PendingApproval; hcsRecord: MissionRun['hcsRecord'] }> {
-  const item = pendingApprovalsStore.find((p) => p.id === approvalId);
+  if (resolvedApprovalIds.has(approvalId)) {
+    throw new Error(`Approval request ${approvalId} was already resolved.`);
+  }
+
+  let item = pendingApprovalsStore.find((p) => p.id === approvalId);
+  if (!item && statelessSnapshot && statelessSnapshot.id === approvalId) {
+    // Stateless Vercel Serverless recovery: cryptographically verify HMAC approvalToken before trusting snapshot
+    if (!verifyApprovalToken(statelessSnapshot)) {
+      throw new Error('Invalid or tampered approval token.');
+    }
+    item = { ...statelessSnapshot, status: 'pending' };
+    pendingApprovalsStore.unshift(item);
+  }
+
   if (!item) {
     throw new Error(`Approval request ${approvalId} not found.`);
   }
@@ -325,6 +346,7 @@ export async function resolvePendingApproval(
   }
 
   item.resolvedAt = new Date().toISOString();
+  resolvedApprovalIds.add(approvalId);
 
   if (decision === 'approve') {
     approveLocalActionHash(item.actionHash);
@@ -376,4 +398,8 @@ export function setVaultCircuitBreaker(paused: boolean): { paused: boolean } {
 
 export function setAgentEacStatus(agentId: number, active: boolean) {
   return toggleAgentEacRole(agentId, active);
+}
+
+export function resetVaultDemoBudget() {
+  return resetLocalDemoBudget();
 }

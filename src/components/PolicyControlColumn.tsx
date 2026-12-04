@@ -31,6 +31,7 @@ interface PolicyControlColumnProps {
   resolvingApprovalId: string | null;
   onTogglePause: (paused: boolean) => Promise<void>;
   onResolveApproval: (id: string, decision: 'approve' | 'reject') => Promise<void>;
+  onResetBudget?: () => Promise<void>;
 }
 
 export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
@@ -42,6 +43,7 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
   resolvingApprovalId,
   onTogglePause,
   onResolveApproval,
+  onResetBudget,
 }) => {
   const [approvalIdx, setApprovalIdx] = useState(0);
   const [pulseKey, setPulseKey] = useState<string | null>(null);
@@ -164,8 +166,27 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
           <div className="meter-row">
             <div className="meter-head">
               <span>Tachi 24h Rolling Spend Budget</span>
-              <span className="mono">
-                {vault.dailySpentSats.toLocaleString()} / {vault.dailySpendLimitSats.toLocaleString()} sats
+              <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span>
+                  {vault.dailySpentSats.toLocaleString()} / {vault.dailySpendLimitSats.toLocaleString()} sats
+                </span>
+                {dailyPct >= 65 && vault.source !== 'tachi-signet-live' && onResetBudget && (
+                  <button
+                    type="button"
+                    onClick={onResetBudget}
+                    style={{
+                      border: 0,
+                      background: 'transparent',
+                      color: 'var(--malachite-ink)',
+                      fontWeight: 700,
+                      fontSize: '0.73rem',
+                      padding: 0,
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    Reset
+                  </button>
+                )}
               </span>
             </div>
             <div className="meter-track">

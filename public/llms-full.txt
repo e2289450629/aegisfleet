@@ -1,0 +1,31 @@
+# AegisFleet — Full Technical Specification for AI Agents & Answer Engines
+
+## Summary
+AegisFleet is a non-custodial, policy-guarded autonomous multi-agent treasury built for ETHGlobal Agentic Markets 2026. It solves the core safety problem of autonomous financial AI agents: separating probabilistic LLM reasoning from deterministic smart-contract execution and tamper-proof auditability across three blockchain networks.
+
+## 6-Stage Execution Architecture
+1. **ENSv2 Identity & EAC Verification (Ethereum Sepolia, Chain ID 11155111)**
+   - Resolves `sentinel.aegisfleet.eth`, `oracle.aegisfleet.eth`, and `executor.aegisfleet.eth` via canonical `UniversalResolver` V2 (`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`) and `ERC8004AgentRegistry.sol`.
+   - Enforces `ENSIP-25` bidirectional registry proof, `ENSIP-26` MCP/A2A endpoint discovery, `ENSIP-28` multi-chain controlled accounts, `ENSIP-31` payment preferences, and live Enhanced Access Control (EAC) role revocation.
+2. **x402 Paid Risk Signal Handshake (HTTP 402 -> 200)**
+   - `sentinel` requests `GET /api/x402/btc-risk-signal` from `oracle`.
+   - Unpaid requests return HTTP `402 Payment Required` with a base64 `PAYMENT-REQUIRED` header specifying exact Tachi Signet (`100 sats`) and Hedera Testnet (`$0.005 USDC equiv.`) settlement options.
+   - Verified payments with single-use replay-protected nonces and 5-minute TTL unlock HTTP `200 OK` signed quantitative BTC volatility and liquidation pressure metrics.
+3. **AI Risk & Allocation Synthesis**
+   - Combines live BTC/ETH/HBAR spot feeds, volatility regime, and the paid x402 risk report via Gemini (`gemini-2.5-flash`) with deterministic fallback scoring.
+4. **Tachi Bitcoin Signet EVM Guardrail (`GuardedBTCVault.sol`, Chain ID `0x54434849`)**
+   - Compiled cleanly under Tachi's `1,000,000 gas` per-tx cap and signed with BIP-340 Schnorr via `@tachibtc/tachi-sdk-ts`.
+   - Deterministic reverts: `ExceedsSingleTxLimit`, `ExceedsDailyLimit`, `TargetNotWhitelisted`, `RequiresHumanApproval`, `MissingX402SignalProof`, `SignalReceiptAlreadyUsed`, `VaultIsPaused`.
+5. **Hedera Smartest DeFi Agent (`@hashgraph/hedera-agent-kit` v4.2 + `HederaDeFiGuard.sol`, Chain ID `296`)**
+   - Uses `HederaAgentAPI`, `coreConsensusPlugin`, `coreAccountPlugin`, `RejectToolPolicy`, `MaxRecipientsPolicy`, and custom `AegisSpendCapPolicy extends AbstractPolicy`.
+6. **Immutable Hedera Consensus Service (HCS) Audit Trail**
+   - Every compliant rebalance, human-in-the-loop escalation, and intercepted rogue attack is logged with `HCS-14` Universal Agent IDs (`uaid:aid:...`) to Hedera HCS, publicly inspectable on HashScan.
+
+## API & MCP Integration
+- `GET /api/bootstrap` — Live telemetry across Sepolia ENSv2, Tachi Signet EVM, and Hedera Testnet.
+- `POST /api/mission/run` — Body `{"mode": "compliant" | "rogue_over_cap" | "rogue_unwhitelisted" | "human_escalation"}`.
+- `GET /api/x402/btc-risk-signal` — Payment-gated x402 BTC risk signal endpoint.
+- `POST /api/mcp` — JSON-RPC 2.0 MCP server exposing `get_fleet_status`, `buy_btc_risk_signal_x402`, and `run_guarded_rebalance`.
+- `GET /.well-known/agent.json` & `GET /.well-known/agents.json` — A2A Agent Card.
+- `GET /.well-known/x402` — x402 resource manifest.
+- `GET /openapi.json` — OpenAPI 3.1 contract.

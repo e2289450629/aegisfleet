@@ -5,14 +5,16 @@ pragma solidity ^0.8.24;
  * @title GuardedBTCVault
  * @notice Deterministic policy-guarded BTC treasury vault for Tachi Bitcoin Signet EVM.
  * @dev Designed to fit comfortably under Tachi's 1,000,000 gas per-transaction cap.
- *      AI agents propose rebalances backed by paid x402 risk signal receipts;
- *      this contract enforces hard caps, target allowlists, daily budgets, and
- *      human-in-the-loop thresholds on-chain.
+ *      Enforces single-tx caps, daily budgets, target allowlists, x402 receipt
+ *      replay protection, human-in-the-loop thresholds, and emergency pause on-chain.
  */
 contract GuardedBTCVault {
     error UnauthorizedCaller();
+    error InvalidAddress();
+    error InvalidPolicyBounds();
     error VaultIsPaused();
     error MissingX402SignalProof();
+    error SignalReceiptAlreadyUsed(bytes32 signalReceiptHash);
     error ZeroAmount();
     error TargetNotWhitelisted(address target);
     error ExceedsSingleTxLimit(uint256 requested, uint256 maxAllowed);
@@ -67,6 +69,14 @@ contract GuardedBTCVault {
         uint256 _dailySpendLimit,
         uint256 _humanApprovalThreshold
     ) {
+        if (_agent == address(0)) revert InvalidAddress();
+        if (
+            _maxSingleTxAmount == 0 ||
+            _humanApprovalThreshold > _maxSingleTxAmount ||
+            _maxSingleTxAmount > _dailySpendLimit
+        ) {
+            revert InvalidPolicyBounds();
+        }
         owner = msg.sender;
         agent = _agent;
         vaultReserveSats = _initialReserveSats;
@@ -107,6 +117,7 @@ contract GuardedBTCVault {
 
         if (paused) return (false, 1, remainingDaily);
         if (signalReceiptHash == bytes32(0)) return (false, 2, remainingDaily);
+        if (recordedSignalReceipts[signalReceiptHash]) return (false, 8, remainingDaily);
         if (amount == 0) return (false, 3, remainingDaily);
         if (!allowedTargets[target]) return (false, 4, remainingDaily);
         if (amount > maxSingleTxAmount) return (false, 5, remainingDaily);
@@ -126,6 +137,9 @@ contract GuardedBTCVault {
     ) external onlyAgentOrOwner returns (uint256 executionId) {
         if (paused) revert VaultIsPaused();
         if (signalReceiptHash == bytes32(0)) revert MissingX402SignalProof();
+        if (recordedSignalReceipts[signalReceiptHash]) {
+            revert SignalReceiptAlreadyUsed(signalReceiptHash);
+        }
         if (amount == 0) revert ZeroAmount();
         if (!allowedTargets[target]) revert TargetNotWhitelisted(target);
         if (amount > maxSingleTxAmount) {
@@ -164,6 +178,7 @@ contract GuardedBTCVault {
     }
 
     function setTargetAllowed(address target, bool allowed) external onlyOwner {
+        if (target == address(0)) revert InvalidAddress();
         allowedTargets[target] = allowed;
         emit TargetUpdated(target, allowed);
     }
@@ -174,6 +189,7 @@ contract GuardedBTCVault {
     }
 
     function setAgent(address _agent) external onlyOwner {
+        if (_agent == address(0)) revert InvalidAddress();
         agent = _agent;
     }
 
@@ -182,6 +198,13 @@ contract GuardedBTCVault {
         uint256 _dailyLimit,
         uint256 _humanThreshold
     ) external onlyOwner {
+        if (
+            _maxSingleTx == 0 ||
+            _humanThreshold > _maxSingleTx ||
+            _maxSingleTx > _dailyLimit
+        ) {
+            revert InvalidPolicyBounds();
+        }
         maxSingleTxAmount = _maxSingleTx;
         dailySpendLimit = _dailyLimit;
         humanApprovalThreshold = _humanThreshold;

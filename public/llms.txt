@@ -1,0 +1,18 @@
+# AegisFleet
+
+> Autonomous policy-guarded multi-agent BTC and DeFi treasury unifying Tachi Bitcoin Signet EVM vaults, Ethereum Sepolia ENSv2 agent identity, x402 paid risk signals, and Hedera Consensus Service (HCS) immutable audit trails.
+
+## Core Capabilities
+
+- **Deterministic BTC Guardrails (Tachi Signet EVM, Chain ID `0x54434849`)**: `GuardedBTCVault.sol` enforces single-transaction caps, 24-hour rolling budgets, destination allowlists, x402 signal receipt replay protection, human-in-the-loop approval thresholds, and an emergency circuit breaker on-chain.
+- **Portable Agent Identity (Ethereum Sepolia ENSv2)**: Hierarchical subnames (`sentinel`, `oracle`, `executor`) implementing `ENSIP-25` registry bindings, `ENSIP-26` MCP/A2A endpoints, `ENSIP-28` multi-chain controlled accounts, `ENSIP-31` payment preferences, and Enhanced Access Control (EAC) role bitmasks.
+- **Autonomous DeFi Defense & Black-Box Audit (Hedera Testnet, Chain ID `296`)**: Built on `@hashgraph/hedera-agent-kit` v4 with custom `AegisSpendCapPolicy` and `RejectToolPolicy` hooks, publishing tamper-proof `HCS-14` audit logs to Hedera Consensus Service (verifiable on HashScan).
+- **Machine-to-Machine Commerce (`x402`)**: `GET /api/x402/btc-risk-signal` returns HTTP `402 Payment Required` with exact settlement terms and unlocks a signed quantitative BTC/DeFi risk report upon verified payment.
+
+## Machine Discovery Endpoints
+
+- A2A Agent Card: https://aegisfleet.vercel.app/.well-known/agent.json
+- x402 Resource Manifest: https://aegisfleet.vercel.app/.well-known/x402
+- MCP JSON-RPC 2.0 Server: https://aegisfleet.vercel.app/api/mcp
+- OpenAPI 3.1 Specification: https://aegisfleet.vercel.app/openapi.json
+- Full Technical Documentation: https://aegisfleet.vercel.app/llms-full.txt

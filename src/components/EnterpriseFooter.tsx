@@ -67,6 +67,11 @@ export const EnterpriseFooter: React.FC<EnterpriseFooterProps> = ({
                   /openapi.json
                 </a>
               </li>
+              <li>
+                <a href="/llms.txt" target="_blank" rel="noreferrer" className="footer-link mono">
+                  /llms.txt (GEO / AI Brief)
+                </a>
+              </li>
             </ul>
           </div>
 

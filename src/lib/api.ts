@@ -37,15 +37,23 @@ export function runMission(mode: MissionMode): Promise<{
 
 export function resolveApproval(
   id: string,
-  decision: 'approve' | 'reject'
+  decision: 'approve' | 'reject',
+  approval?: PendingApproval
 ): Promise<{
   resolution: { approval: PendingApproval; hcsRecord: HcsAuditRecord };
   bootstrap: FleetBootstrapResponse;
 }> {
   return fetchJson(`/api/approvals/${encodeURIComponent(id)}/resolve`, {
     method: 'POST',
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify({ decision, approval }),
   });
+}
+
+export function resetDemoBudget(): Promise<{
+  dailySpentSats: number;
+  bootstrap: FleetBootstrapResponse;
+}> {
+  return fetchJson('/api/policy/reset-budget', { method: 'POST' });
 }
 
 export function toggleCircuitBreaker(paused: boolean): Promise<{

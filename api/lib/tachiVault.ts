@@ -33,12 +33,20 @@ const localVaultState = {
   totalExecutions: 1,
   paused: false,
   approvedActionHashes: new Set<string>(),
+  usedSignalReceipts: new Set<string>(),
 };
 
 let cachedTachiProbe: {
   result: { chainStatus: ChainStatus; vault: VaultPolicyState };
   expiresAt: number;
 } | null = null;
+
+export function resetLocalDemoBudget(): { dailySpentSats: number } {
+  localVaultState.dailySpentSats = 0;
+  localVaultState.vaultReserveSats = 500_000;
+  cachedTachiProbe = null;
+  return { dailySpentSats: localVaultState.dailySpentSats };
+}
 
 export function setLocalVaultPaused(paused: boolean): boolean {
   localVaultState.paused = paused;
@@ -278,6 +286,12 @@ export async function executeOrSimulateTachiGuard(params: {
       verdict: 'REJECTED',
       reason: 'Emergency circuit breaker is active. All autonomous rebalances are frozen.',
     };
+  } else if (localVaultState.usedSignalReceipts.has(signalReceiptHash.toLowerCase())) {
+    localError = {
+      errorName: `SignalReceiptAlreadyUsed(${signalReceiptHash.slice(0, 12)}...)`,
+      verdict: 'REJECTED',
+      reason: 'GuardedBTCVault reverted: x402 signal receipt hash was already consumed (replay attack blocked).',
+    };
   } else if (!whitelisted) {
     localError = {
       errorName: `TargetNotWhitelisted(${target})`,
@@ -367,6 +381,7 @@ export async function executeOrSimulateTachiGuard(params: {
         localVaultState.hedgeAllocatedSats += amountSats;
         localVaultState.totalExecutions += 1;
         localVaultState.approvedActionHashes.delete(actionHash.toLowerCase());
+        localVaultState.usedSignalReceipts.add(signalReceiptHash.toLowerCase());
         cachedTachiProbe = null;
 
         return {
@@ -408,6 +423,7 @@ export async function executeOrSimulateTachiGuard(params: {
   localVaultState.hedgeAllocatedSats += amountSats;
   localVaultState.totalExecutions += 1;
   localVaultState.approvedActionHashes.delete(actionHash.toLowerCase());
+  localVaultState.usedSignalReceipts.add(signalReceiptHash.toLowerCase());
   cachedTachiProbe = null;
 
   const simTxHash = keccak256(encodePacked(['bytes32', 'uint256'], [actionHash, BigInt(Date.now())]));

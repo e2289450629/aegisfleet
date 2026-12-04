@@ -3,12 +3,94 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AegisFleet | Autonomous Guarded BTC &amp; DeFi Treasury</title>
+    <title>AegisFleet | Autonomous Guarded BTC &amp; DeFi Multi-Agent Treasury</title>
     <meta
       name="description"
-      content="Policy-guarded autonomous multi-agent treasury coordinating Tachi Bitcoin Signet EVM vaults, ENSv2 agent identity, x402 risk signals, and Hedera HCS audit trails."
+      content="Policy-guarded autonomous multi-agent treasury unifying Tachi Bitcoin Signet EVM vaults, Ethereum Sepolia ENSv2 agent identity (ENSIP-25/26/28/31), x402 paid BTC risk signals, and Hedera HCS audit trails."
     />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0D5C48" />
+    <link rel="canonical" href="https://aegisfleet.vercel.app/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- OpenGraph & Twitter Card (SEO / Social Previews) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AegisFleet" />
+    <meta property="og:url" content="https://aegisfleet.vercel.app/" />
+    <meta property="og:title" content="AegisFleet | Autonomous Guarded BTC &amp; DeFi Treasury" />
+    <meta
+      property="og:description"
+      content="Verify real ENSv2 agent identity, HTTP 402 paid BTC risk signals, deterministic Tachi GuardedBTCVault execution, and Hedera HCS audit logs in one click."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AegisFleet | Autonomous Guarded BTC &amp; DeFi Treasury" />
+    <meta
+      name="twitter:description"
+      content="Multi-agent BTC &amp; DeFi treasury with deterministic smart-contract guardrails across Tachi Bitcoin Signet, Sepolia ENSv2, and Hedera Testnet."
+    />
+
+    <!-- Machine & Agent Discovery Links -->
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs Context Brief" />
+    <link rel="describedby" type="application/json" href="/.well-known/agent.json" title="A2A Agent Card" />
+
+    <!-- Schema.org JSON-LD for Answer Engine Optimization (AEO / GEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "AegisFleet",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "url": "https://aegisfleet.vercel.app/",
+            "description": "Autonomous policy-guarded multi-agent BTC and DeFi treasury unifying Tachi Bitcoin Signet EVM vaults, Ethereum Sepolia ENSv2 identity (ENSIP-25/26/28/31 + EAC), x402 paid risk signals, and Hedera Consensus Service audit logs.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "WebAPI",
+            "name": "AegisFleet x402 Risk Signal & MCP API",
+            "url": "https://aegisfleet.vercel.app/api/x402/btc-risk-signal",
+            "documentation": "https://aegisfleet.vercel.app/openapi.json",
+            "description": "HTTP 402 Payment Required quantitative BTC volatility and liquidation-risk telemetry API plus JSON-RPC 2.0 MCP server."
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does AegisFleet prevent an AI agent from draining a Bitcoin or DeFi treasury?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "AegisFleet separates AI reasoning from on-chain execution. GuardedBTCVault.sol on Tachi Bitcoin Signet EVM and AegisSpendCapPolicy inside Hedera Agent Kit deterministically revert transactions exceeding single-tx caps, 24-hour rolling budgets, unwhitelisted targets, or missing x402 signal proofs, and pause medium-high transfers at a Human-in-the-Loop approval gate."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How are AegisFleet agents discovered and verified on-chain?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Three hierarchical ENSv2 subnames on Sepolia (sentinel, oracle, and executor) publish ENSIP-25 registry bindings, ENSIP-26 MCP and A2A endpoints, ENSIP-28 multi-chain controlled accounts, ENSIP-31 payment preferences, Enhanced Access Control (EAC) role bitmasks, and HCS-14 Universal Agent IDs."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does AegisFleet audit autonomous DeFi agent decisions?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every compliant rebalance, human approval escalation, and blocked rogue payload is recorded as a structured HCS-14 JSON audit entry on Hedera Consensus Service (HCS), publicly verifiable on HashScan."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

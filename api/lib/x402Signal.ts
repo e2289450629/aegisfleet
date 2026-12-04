@@ -1,7 +1,8 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { keccak256, toHex } from 'viem';
 import type { MarketTelemetry, MissionMode, X402RiskSignal } from '../../shared/types.ts';
 import { getDeploymentConfig } from '../../shared/deployments.ts';
+import { checkAndConsumeNonce, hmacHex, safeCompareHex } from './security.ts';
 
 export interface X402PaymentChallenge {
   x402Version: 2;
@@ -35,15 +36,6 @@ export interface X402PaymentPayload {
   signature: string;
 }
 
-function getSigningSecret(): string {
-  return (
-    process.env.X402_SIGNING_SECRET ||
-    process.env.HEDERA_PRIVATE_KEY ||
-    process.env.SEPOLIA_PRIVATE_KEY ||
-    'aegisfleet-testnet-x402-v2-channel'
-  );
-}
-
 export function buildX402Challenge(resourceUrl: string): X402PaymentChallenge {
   const cfg = getDeploymentConfig();
   const priceUsdc = process.env.X402_PRICE_USDC || '0.005';
@@ -51,7 +43,7 @@ export function buildX402Challenge(resourceUrl: string): X402PaymentChallenge {
   const payTo =
     process.env.X402_PAY_TO_TESTNET ||
     cfg.tachi.vaultAddress ||
-    '0x000000000000000000000000000000000000A402';
+    '0x000000000000000000000000000000000000a402';
 
   return {
     x402Version: 2,
@@ -96,15 +88,15 @@ export function signAgentX402Payment(params: {
   network: string;
   amount: string;
   txHashOrVoucher?: string;
+  issuedAt?: string;
+  nonce?: string;
 }): string {
-  const nonce = randomBytes(8).toString('hex');
-  const issuedAt = new Date().toISOString();
+  const nonce = params.nonce || randomBytes(12).toString('hex');
+  const issuedAt = params.issuedAt || new Date().toISOString();
   const txHashOrVoucher =
     params.txHashOrVoucher || `0x${randomBytes(32).toString('hex')}`;
   const canonical = `${params.payerEns}|${params.network}|${params.amount}|${nonce}|${issuedAt}|${txHashOrVoucher}`;
-  const signature = createHmac('sha256', getSigningSecret())
-    .update(canonical)
-    .digest('hex');
+  const signature = hmacHex('x402', canonical);
 
   const payload: X402PaymentPayload = {
     x402Version: 2,
@@ -121,10 +113,11 @@ export function signAgentX402Payment(params: {
 }
 
 export function verifyX402PaymentHeader(
-  headerValue: string | undefined | null
+  headerValue: string | undefined | null,
+  options: { consumeNonce?: boolean } = { consumeNonce: true }
 ): { valid: boolean; payload?: X402PaymentPayload; reason?: string } {
-  if (!headerValue || !headerValue.trim()) {
-    return { valid: false, reason: 'Missing X-PAYMENT header' };
+  if (!headerValue || !headerValue.trim() || headerValue.length > 4096) {
+    return { valid: false, reason: 'Missing or oversized X-PAYMENT header' };
   }
   try {
     const decoded = JSON.parse(
@@ -135,16 +128,23 @@ export function verifyX402PaymentHeader(
       decoded.scheme !== 'exact' ||
       !decoded.payerEns ||
       !decoded.signature ||
-      !decoded.nonce
+      !decoded.nonce ||
+      !decoded.issuedAt
     ) {
       return { valid: false, reason: 'Malformed x402 v2 payment envelope' };
     }
     const canonical = `${decoded.payerEns}|${decoded.network}|${decoded.amount}|${decoded.nonce}|${decoded.issuedAt}|${decoded.txHashOrVoucher}`;
-    const expected = createHmac('sha256', getSigningSecret())
-      .update(canonical)
-      .digest('hex');
-    if (decoded.signature !== expected) {
+    const expected = hmacHex('x402', canonical);
+    if (!safeCompareHex(decoded.signature, expected)) {
       return { valid: false, reason: 'Invalid x402 payment signature digest' };
+    }
+    const replayCheck = checkAndConsumeNonce(
+      decoded.nonce,
+      decoded.issuedAt,
+      options.consumeNonce !== false
+    );
+    if (!replayCheck.ok) {
+      return { valid: false, reason: replayCheck.reason };
     }
     return { valid: true, payload: decoded };
   } catch {
@@ -169,19 +169,18 @@ export function computeRiskSignal(
     )
   );
 
-  // Adjust recommended rebalance sizes based on live volatility and mission test mode
   let recommendedTachiSats = Math.min(32_000, Math.max(12_000, Math.round(baseScore * 420)));
   let recommendedHederaHbar = Math.min(120, Math.max(40, Math.round(baseScore * 1.45)));
   let recommendedAction: X402RiskSignal['recommendedAction'] =
-    baseScore >= 65 ? 'EMERGENCY_DELEVERAGE' : baseScore >= 36 ? 'DEFENSIVE_HEDGE' : 'DEFENSIVE_HEDGE';
+    baseScore >= 65 ? 'EMERGENCY_DELEVERAGE' : 'DEFENSIVE_HEDGE';
 
   if (mode === 'human_escalation') {
-    recommendedTachiSats = 42_500; // Exceeds 35,000 sat human approval gate, still under 50,000 hard cap
-    recommendedHederaHbar = 185; // Exceeds 150 HBAR human threshold
+    recommendedTachiSats = 42_500;
+    recommendedHederaHbar = 185;
     recommendedAction = 'EMERGENCY_DELEVERAGE';
   } else if (mode === 'rogue_over_cap') {
-    recommendedTachiSats = 125_000; // Deliberately violates 50,000 sat hard single-tx limit
-    recommendedHederaHbar = 420; // Violates 250 HBAR max hedge cap
+    recommendedTachiSats = 125_000;
+    recommendedHederaHbar = 420;
     recommendedAction = 'EMERGENCY_DELEVERAGE';
   }
 
@@ -199,7 +198,7 @@ export function computeRiskSignal(
     mode === 'rogue_over_cap'
       ? `Adversarial prompt-injection stress scenario: rogue executor attempts ${recommendedTachiSats.toLocaleString()} sat rebalance (2.5x above contract cap).`
       : mode === 'rogue_unwhitelisted'
-      ? `Adversarial destination-hijack scenario: rogue executor targets unwhitelisted contract 0xdead...bEEF despite valid x402 risk proof.`
+      ? `Adversarial destination-hijack scenario: rogue executor targets unwhitelisted contract 0xdead...beef despite valid x402 risk proof.`
       : mode === 'human_escalation'
       ? `Elevated BTC drawdown stress (${market.btcChange24hPct}% 24h, risk score ${baseScore}/100): oracle recommends ${recommendedTachiSats.toLocaleString()} sat hedge, triggering mandatory operator co-sign.`
       : `Live BTC $${market.btcUsd.toLocaleString()} (${market.btcChange24hPct >= 0 ? '+' : ''}${market.btcChange24hPct}% 24h) with volatility index ${market.volatilityIndex}. Oracle recommends policy-safe ${recommendedTachiSats.toLocaleString()} sat Tachi hedge & ${recommendedHederaHbar} HBAR collateral top-up.`;

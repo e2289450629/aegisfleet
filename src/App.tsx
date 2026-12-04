@@ -11,10 +11,13 @@ import {
   resolveApproval,
   toggleCircuitBreaker,
   toggleAgentEac,
+  resetDemoBudget,
 } from './lib/api';
 import {
   connectWalletDirect,
+  getAvailableWallets,
   initWalletDiscovery,
+  requestWithTimeout,
   type DetectedWallet,
 } from './lib/wallet';
 import { INITIAL_BOOTSTRAP } from './lib/initialState';
@@ -71,10 +74,44 @@ export const App: React.FC = () => {
   useEffect(() => {
     initWalletDiscovery();
     syncBootstrap(false);
+
+    // Silently restore previously authorized browser wallet session unless user manually disconnected
+    let cancelled = false;
+    const restoreTimer = window.setTimeout(async () => {
+      if (cancelled || window.localStorage.getItem(DISCONNECT_LOCK_KEY) === '1') return;
+      const candidates = getAvailableWallets().filter((w) => !w.isBinance);
+      for (const w of candidates.slice(0, 3)) {
+        try {
+          const accts = (await requestWithTimeout(
+            w.provider.request({ method: 'eth_accounts' }),
+            2500
+          )) as string[];
+          if (!cancelled && Array.isArray(accts) && accts[0]) {
+            const chainIdHex = String(
+              (await requestWithTimeout(
+                w.provider.request({ method: 'eth_chainId' }),
+                2500
+              ).catch(() => '0xaa36a7')) || '0xaa36a7'
+            );
+            setConnectedWallet(w);
+            setConnectedAddress(accts[0]);
+            setConnectedChainHex(chainIdHex);
+            break;
+          }
+        } catch {
+          // Ignore silent probe errors
+        }
+      }
+    }, 350);
+
     const interval = window.setInterval(() => {
       syncBootstrap(true);
     }, 30_000);
-    return () => window.clearInterval(interval);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(restoreTimer);
+      window.clearInterval(interval);
+    };
   }, [syncBootstrap]);
 
   // Listen to active wallet account / chain changes
@@ -144,12 +181,22 @@ export const App: React.FC = () => {
     setResolvingApprovalId(id);
     setErrorBanner(null);
     try {
-      const res = await resolveApproval(id, decision);
+      const snapshot = data.pendingApprovals.find((p) => p.id === id);
+      const res = await resolveApproval(id, decision, snapshot);
       setData(res.bootstrap);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to resolve approval.');
     } finally {
       setResolvingApprovalId(null);
+    }
+  };
+
+  const handleResetBudget = async () => {
+    try {
+      const res = await resetDemoBudget();
+      setData(res.bootstrap);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to reset demo budget.');
     }
   };
 
@@ -254,6 +301,7 @@ export const App: React.FC = () => {
               resolvingApprovalId={resolvingApprovalId}
               onTogglePause={handleTogglePause}
               onResolveApproval={handleResolveApproval}
+              onResetBudget={handleResetBudget}
             />
           </div>
         </div>

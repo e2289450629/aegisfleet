@@ -162,6 +162,7 @@ export interface HcsAuditRecord {
 export interface PendingApproval {
   id: string;
   actionHash: string;
+  approvalToken?: string;
   createdAt: string;
   agentEns: string;
   targetAddress: string;

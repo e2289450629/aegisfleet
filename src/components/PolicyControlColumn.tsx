@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Shield,
   PauseCircle,
@@ -9,8 +9,9 @@ import {
   TrendingDown,
   Newspaper,
   Lock,
-  ExternalLink,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type {
   ChainStatus,
@@ -33,7 +34,6 @@ interface PolicyControlColumnProps {
 }
 
 export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
-  chains,
   market,
   vault,
   hedera,
@@ -43,6 +43,7 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
   onTogglePause,
   onResolveApproval,
 }) => {
+  const [approvalIdx, setApprovalIdx] = useState(0);
   const dailyPct = Math.min(
     100,
     Math.round((vault.dailySpentSats / Math.max(1, vault.dailySpendLimitSats)) * 100)
@@ -51,6 +52,8 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
   const hfBarPct = Math.min(100, Math.round((healthFactorPct / 250) * 100));
 
   const pendingCount = approvals.filter((a) => a.status === 'pending').length;
+  const safeIdx = approvals.length > 0 ? Math.min(approvalIdx, approvals.length - 1) : 0;
+  const currentApproval = approvals[safeIdx] ?? null;
 
   return (
     <aside className="panel" aria-label="Live risk telemetry and guardrail controls">
@@ -74,27 +77,51 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
         <div className="spot-strip">
           <div className="spot-cell">
             <span className="spot-sym">BTC / USD</span>
-            <span className="spot-price mono">${Math.round(market.btcUsd).toLocaleString()}</span>
+            <span className="spot-price mono">
+              {market.btcUsd > 0 ? `$${Math.round(market.btcUsd).toLocaleString()}` : '...'}
+            </span>
             <span className={`spot-chg mono ${market.btcChange24hPct >= 0 ? 'up' : 'down'}`}>
-              {market.btcChange24hPct >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}{' '}
-              {market.btcChange24hPct >= 0 ? '+' : ''}
-              {market.btcChange24hPct.toFixed(2)}%
+              {market.btcUsd > 0 ? (
+                <>
+                  {market.btcChange24hPct >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}{' '}
+                  {market.btcChange24hPct >= 0 ? '+' : ''}
+                  {market.btcChange24hPct.toFixed(2)}%
+                </>
+              ) : (
+                'Syncing'
+              )}
             </span>
           </div>
           <div className="spot-cell">
             <span className="spot-sym">ETH / USD</span>
-            <span className="spot-price mono">${Math.round(market.ethUsd).toLocaleString()}</span>
+            <span className="spot-price mono">
+              {market.ethUsd > 0 ? `$${Math.round(market.ethUsd).toLocaleString()}` : '...'}
+            </span>
             <span className={`spot-chg mono ${market.ethChange24hPct >= 0 ? 'up' : 'down'}`}>
-              {market.ethChange24hPct >= 0 ? '+' : ''}
-              {market.ethChange24hPct.toFixed(2)}%
+              {market.ethUsd > 0 ? (
+                <>
+                  {market.ethChange24hPct >= 0 ? '+' : ''}
+                  {market.ethChange24hPct.toFixed(2)}%
+                </>
+              ) : (
+                'Syncing'
+              )}
             </span>
           </div>
           <div className="spot-cell">
             <span className="spot-sym">HBAR / USD</span>
-            <span className="spot-price mono">${market.hbarUsd.toFixed(4)}</span>
+            <span className="spot-price mono">
+              {market.hbarUsd > 0 ? `$${market.hbarUsd.toFixed(4)}` : '...'}
+            </span>
             <span className={`spot-chg mono ${market.hbarChange24hPct >= 0 ? 'up' : 'down'}`}>
-              {market.hbarChange24hPct >= 0 ? '+' : ''}
-              {market.hbarChange24hPct.toFixed(2)}%
+              {market.hbarUsd > 0 ? (
+                <>
+                  {market.hbarChange24hPct >= 0 ? '+' : ''}
+                  {market.hbarChange24hPct.toFixed(2)}%
+                </>
+              ) : (
+                'Syncing'
+              )}
             </span>
           </div>
         </div>
@@ -183,86 +210,110 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
         </div>
       </div>
 
-      {/* 3. Human-in-the-Loop Co-Sign Queue */}
+      {/* 3. Human-in-the-Loop Co-Sign Queue (Clean single-card pager, zero half-cut overflow) */}
       <div className="right-section">
         <div className="section-head">
           <span className="section-label">Human-in-the-Loop Approval Gate</span>
-          <span className={`badge ${pendingCount > 0 ? 'amber' : 'neutral'}`}>
-            <Lock size={11} />
-            <span>{pendingCount} Pending</span>
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {approvals.length > 1 && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <button
+                  type="button"
+                  className="zoom-btn"
+                  style={{ height: 24, padding: '0 5px' }}
+                  disabled={safeIdx === 0}
+                  onClick={() => setApprovalIdx((i) => Math.max(0, i - 1))}
+                  aria-label="Previous approval"
+                >
+                  <ChevronLeft size={12} />
+                </button>
+                <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--ink-slate)', fontWeight: 600 }}>
+                  {safeIdx + 1}/{approvals.length}
+                </span>
+                <button
+                  type="button"
+                  className="zoom-btn"
+                  style={{ height: 24, padding: '0 5px' }}
+                  disabled={safeIdx >= approvals.length - 1}
+                  onClick={() => setApprovalIdx((i) => Math.min(approvals.length - 1, i + 1))}
+                  aria-label="Next approval"
+                >
+                  <ChevronRight size={12} />
+                </button>
+              </div>
+            )}
+            <span className={`badge ${pendingCount > 0 ? 'amber' : 'neutral'}`}>
+              <Lock size={11} />
+              <span>{pendingCount} Pending</span>
+            </span>
+          </div>
         </div>
 
-        {approvals.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {approvals.slice(0, 3).map((item) => (
-              <div
-                key={item.id}
-                className={`approval-card ${item.status !== 'pending' ? 'resolved' : ''}`}
+        {currentApproval ? (
+          <div
+            className={`approval-card ${currentApproval.status !== 'pending' ? 'resolved' : ''}`}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <span style={{ fontWeight: 800, fontSize: '0.85rem' }} className="mono">
+                {currentApproval.amountSats.toLocaleString()} sats · +{currentApproval.amountHbar} HBAR
+              </span>
+              <span
+                className={`badge ${
+                  currentApproval.status === 'pending'
+                    ? 'amber'
+                    : currentApproval.status === 'approved'
+                    ? 'cleared'
+                    : 'crimson'
+                }`}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ fontWeight: 800, fontSize: '0.85rem' }} className="mono">
-                    {item.amountSats.toLocaleString()} sats · +{item.amountHbar} HBAR
-                  </span>
-                  <span
-                    className={`badge ${
-                      item.status === 'pending'
-                        ? 'amber'
-                        : item.status === 'approved'
-                        ? 'cleared'
-                        : 'crimson'
-                    }`}
-                  >
-                    {item.status.toUpperCase()}
-                  </span>
-                </div>
-                <p style={{ fontSize: '0.79rem', color: 'var(--ink-graphite)', lineHeight: 1.42 }}>
-                  {item.rationale}
-                </p>
-                <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-pewter)' }}>
-                  Action Hash: {item.actionHash.slice(0, 22)}...
-                </div>
+                {currentApproval.status.toUpperCase()}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.79rem', color: 'var(--ink-graphite)', lineHeight: 1.42 }}>
+              {currentApproval.rationale}
+            </p>
+            <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-pewter)' }}>
+              Action Hash: {currentApproval.actionHash.slice(0, 22)}...
+            </div>
 
-                {item.status === 'pending' && (
-                  <div className="approval-actions">
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      style={{ height: 32, flex: 1, fontSize: '0.79rem' }}
-                      disabled={resolvingApprovalId === item.id}
-                      onClick={() => onResolveApproval(item.id, 'approve')}
-                    >
-                      <Check size={14} />
-                      <span>
-                        {resolvingApprovalId === item.id ? 'Settling...' : 'Co-Sign & Execute'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-crimson"
-                      style={{ height: 32, padding: '0 12px', fontSize: '0.79rem' }}
-                      disabled={resolvingApprovalId === item.id}
-                      onClick={() => onResolveApproval(item.id, 'reject')}
-                    >
-                      <X size={14} />
-                      <span>Reject</span>
-                    </button>
-                  </div>
-                )}
+            {currentApproval.status === 'pending' && (
+              <div className="approval-actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ height: 32, flex: 1, fontSize: '0.79rem' }}
+                  disabled={resolvingApprovalId === currentApproval.id}
+                  onClick={() => onResolveApproval(currentApproval.id, 'approve')}
+                >
+                  <Check size={14} />
+                  <span>
+                    {resolvingApprovalId === currentApproval.id ? 'Settling...' : 'Co-Sign & Execute'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-crimson"
+                  style={{ height: 32, padding: '0 12px', fontSize: '0.79rem' }}
+                  disabled={resolvingApprovalId === currentApproval.id}
+                  onClick={() => onResolveApproval(currentApproval.id, 'reject')}
+                >
+                  <X size={14} />
+                  <span>Reject</span>
+                </button>
               </div>
-            ))}
+            )}
           </div>
         ) : (
           <div className="empty-well">
             No high-value proposals waiting for human sign-off. Trades above{' '}
             <strong className="mono">{vault.humanApprovalThresholdSats.toLocaleString()} sats</strong> or{' '}
-            <strong className="mono">{hedera.humanThresholdHbar} HBAR</strong> automatically pause here until an operator co-signs or rejects. Click <strong>Trigger Human Gate</strong> above to test live.
+            <strong className="mono">{hedera.humanThresholdHbar} HBAR</strong> pause here until an operator co-signs. Click <strong>Trigger Human Gate</strong> above to test live.
           </div>
         )}
       </div>
 
       {/* 4. Enforced Smart-Contract & Hedera Agent Kit Policy Matrix */}
-      <div className="right-section">
+      <div className="right-section right-section-anchor">
         <div className="section-head">
           <span className="section-label">Enforced On-Chain &amp; SDK Policy Matrix</span>
           <span className="badge cleared">
@@ -301,81 +352,6 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
             <span className="policy-rule-k">Destructive Tool Lock</span>
             <span className="policy-rule-v mono">delete_* blocked</span>
             <span className="policy-rule-sub mono">RejectToolPolicy</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. Three-Chain Proof & Machine Endpoint Directory */}
-      <div className="right-section right-section-anchor">
-        <div className="section-head">
-          <span className="section-label">Live Proof &amp; Machine Endpoints</span>
-          <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--ink-pewter)' }}>
-            3 Chains Verified
-          </span>
-        </div>
-
-        <div className="proof-directory">
-          {chains.map((ch) => (
-            <div key={ch.key} className="proof-dir-row">
-              <div className="proof-dir-left">
-                <span className={`status-dot ${ch.online ? 'online' : 'offline'}`} />
-                <span className="proof-dir-name">{ch.label}</span>
-              </div>
-              <a
-                href={
-                  ch.key === 'hedera'
-                    ? hedera.hcsExplorerUrl
-                    : ch.key === 'tachi'
-                    ? vault.explorerUrl
-                    : ch.explorerBaseUrl
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="explorer-link mono"
-                style={{ fontSize: '0.74rem' }}
-              >
-                <span>
-                  {ch.key === 'hedera'
-                    ? hedera.hcsTopicId
-                    : ch.liveContractAddress
-                    ? `${ch.liveContractAddress.slice(0, 8)}...${ch.liveContractAddress.slice(-4)}`
-                    : ch.chainId}
-                </span>
-                <ExternalLink size={11} />
-              </a>
-            </div>
-          ))}
-          <div className="proof-dir-row">
-            <div className="proof-dir-left">
-              <span className="status-dot online" />
-              <span className="proof-dir-name">x402 Paid Risk Signal</span>
-            </div>
-            <a
-              href="/api/x402/btc-risk-signal"
-              target="_blank"
-              rel="noreferrer"
-              className="explorer-link mono"
-              style={{ fontSize: '0.74rem' }}
-            >
-              <span>HTTP 402 Endpoint</span>
-              <ExternalLink size={11} />
-            </a>
-          </div>
-          <div className="proof-dir-row">
-            <div className="proof-dir-left">
-              <span className="status-dot online" />
-              <span className="proof-dir-name">ENSIP-26 A2A &amp; MCP</span>
-            </div>
-            <a
-              href="/.well-known/agent.json"
-              target="_blank"
-              rel="noreferrer"
-              className="explorer-link mono"
-              style={{ fontSize: '0.74rem' }}
-            >
-              <span>/.well-known/agent.json</span>
-              <ExternalLink size={11} />
-            </a>
           </div>
         </div>
       </div>

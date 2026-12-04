@@ -128,11 +128,19 @@ interface MirrorTopicMessagesResp {
   }>;
 }
 
-export async function probeHederaTestnet(): Promise<{
+let cachedHederaProbe: {
+  result: { chainStatus: ChainStatus; hedera: HederaPositionState; auditLogs: HcsAuditRecord[] };
+  expiresAt: number;
+} | null = null;
+
+export async function probeHederaTestnet(forceRefresh = false): Promise<{
   chainStatus: ChainStatus;
   hedera: HederaPositionState;
   auditLogs: HcsAuditRecord[];
 }> {
+  if (!forceRefresh && cachedHederaProbe && Date.now() < cachedHederaProbe.expiresAt) {
+    return cachedHederaProbe.result;
+  }
   const cfg = getDeploymentConfig();
   const started = Date.now();
   let online = false;
@@ -265,7 +273,9 @@ export async function probeHederaTestnet(): Promise<{
     mode: cfg.hedera.hcsTopicId ? 'live-onchain' : 'live-rpc-simulated',
   };
 
-  return { chainStatus, hedera, auditLogs: mergedLogs.slice(0, 15) };
+  const output = { chainStatus, hedera, auditLogs: mergedLogs.slice(0, 15) };
+  cachedHederaProbe = { result: output, expiresAt: Date.now() + 18_000 };
+  return output;
 }
 
 export async function executeHederaDefiAndAudit(params: {
@@ -392,6 +402,7 @@ export async function executeHederaDefiAndAudit(params: {
   if (localHederaState.auditTrail.length > 20) {
     localHederaState.auditTrail.pop();
   }
+  cachedHederaProbe = null;
 
   return {
     defiExecuted,

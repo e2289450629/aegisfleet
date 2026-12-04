@@ -6,6 +6,14 @@ import { COMPILED_CONTRACTS } from '../../shared/generated/contracts.ts';
 
 // Runtime EAC pruning state for interactive operator demonstrations (synced with Sepolia when deployed)
 const eacOverrides = new Map<number, { active: boolean; roleMask: number }>();
+let cachedEnsProbe: {
+  result: { chainStatus: ChainStatus; agents: AgentEnsProfile[] };
+  expiresAt: number;
+} | null = null;
+
+export function invalidateEnsCache(): void {
+  cachedEnsProbe = null;
+}
 
 const ROLE_LABELS: Array<{ bit: number; label: string }> = [
   { bit: 1, label: 'ROLE_MONITOR' },
@@ -22,6 +30,7 @@ export function toggleAgentEacRole(agentId: number, active: boolean): { agentId:
   const defaultMask = agentId === 1 ? 1 : agentId === 2 ? 2 : 5;
   const roleMask = active ? defaultMask : 0;
   eacOverrides.set(agentId, { active, roleMask });
+  cachedEnsProbe = null;
   return { agentId, active, roleMask };
 }
 
@@ -50,10 +59,13 @@ async function safeGetEnsText(
   }
 }
 
-export async function probeSepoliaAndResolveFleet(): Promise<{
+export async function probeSepoliaAndResolveFleet(forceRefresh = false): Promise<{
   chainStatus: ChainStatus;
   agents: AgentEnsProfile[];
 }> {
+  if (!forceRefresh && cachedEnsProbe && Date.now() < cachedEnsProbe.expiresAt) {
+    return cachedEnsProbe.result;
+  }
   const cfg = getDeploymentConfig();
   const client = makeSepoliaClient(cfg.sepolia.rpcUrl);
   const started = Date.now();
@@ -175,7 +187,8 @@ export async function probeSepoliaAndResolveFleet(): Promise<{
         }
       }
 
-      if (online && resolverBytecodePresent) {
+      // Query live ENSv2 text records via UniversalResolver V2 when live ENSv2 domain or registry is configured
+      if (online && resolverBytecodePresent && (hasLiveRegistry || Boolean(cfg.sepolia.resolverAddress))) {
         const [ctx, regVal, mcpVal, payVal] = await Promise.all([
           safeGetEnsText(client, def.ensName, 'agent-context', cfg.sepolia.universalResolver),
           safeGetEnsText(client, def.ensName, ensip25Key, cfg.sepolia.universalResolver),
@@ -266,5 +279,7 @@ export async function probeSepoliaAndResolveFleet(): Promise<{
     mode: hasLiveRegistry ? 'live-onchain' : 'live-rpc-simulated',
   };
 
-  return { chainStatus, agents };
+  const output = { chainStatus, agents };
+  cachedEnsProbe = { result: output, expiresAt: Date.now() + 30_000 };
+  return output;
 }

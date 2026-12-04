@@ -623,7 +623,38 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+}
+
+.workbench-fill-block {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.hcs-scroll-tape {
+  flex: 1;
+  min-height: 170px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.tab-bottom-ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: var(--r-control);
+  background: var(--vault-canvas);
+  border: 1px solid var(--ledger-line);
+}
+
+.tab-bottom-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Semantic Badges ---------- */
@@ -817,11 +848,11 @@
 .ens-agent-block {
   border: 1px solid var(--ledger-line);
   border-radius: var(--r-control);
-  padding: 13px 14px;
+  padding: 11px 13px;
   background: var(--vault-canvas);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ens-agent-head {
@@ -829,7 +860,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .ens-name {
@@ -872,7 +903,7 @@
 .ens-record-val {
   font-size: 0.78rem;
   color: var(--ink-graphite);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Tachi Vault & x402 Inspector ---------- */
@@ -937,9 +968,10 @@
 }
 
 .right-section-anchor {
-  margin-top: auto;
+  flex: 1;
   background: var(--vault-canvas);
   border-radius: 0 0 var(--r-panel) var(--r-panel);
+  justify-content: flex-start;
 }
 
 .policy-matrix {
@@ -1354,7 +1386,8 @@
   .ens-record-grid,
   .vault-metrics-strip,
   .spot-strip,
-  .policy-matrix {
+  .policy-matrix,
+  .tab-bottom-ledger {
     grid-template-columns: 1fr;
   }
   .footer-inner {

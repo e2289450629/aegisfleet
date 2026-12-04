@@ -114,7 +114,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             >
               <span className={`status-dot ${ch.online ? 'online' : 'offline'}`} />
               <span>{ch.label}</span>
-              <span className="chain-latency mono">{ch.latencyMs}ms</span>
+              <span className="chain-latency mono">
+                {ch.latencyMs > 0 ? `${ch.latencyMs}ms` : '...'}
+              </span>
             </button>
           ))}
         </nav>

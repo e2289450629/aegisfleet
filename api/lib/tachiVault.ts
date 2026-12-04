@@ -35,13 +35,20 @@ const localVaultState = {
   approvedActionHashes: new Set<string>(),
 };
 
+let cachedTachiProbe: {
+  result: { chainStatus: ChainStatus; vault: VaultPolicyState };
+  expiresAt: number;
+} | null = null;
+
 export function setLocalVaultPaused(paused: boolean): boolean {
   localVaultState.paused = paused;
+  cachedTachiProbe = null;
   return localVaultState.paused;
 }
 
 export function approveLocalActionHash(actionHash: string): void {
   localVaultState.approvedActionHashes.add(actionHash.toLowerCase());
+  cachedTachiProbe = null;
 }
 
 export function computeGuardedActionHash(
@@ -70,10 +77,13 @@ export interface GuardVerdict {
   liveBroadcast: boolean;
 }
 
-export async function probeTachiSignetVault(): Promise<{
+export async function probeTachiSignetVault(forceRefresh = false): Promise<{
   chainStatus: ChainStatus;
   vault: VaultPolicyState;
 }> {
+  if (!forceRefresh && cachedTachiProbe && Date.now() < cachedTachiProbe.expiresAt) {
+    return cachedTachiProbe.result;
+  }
   const cfg = getDeploymentConfig();
   const client = new TachiClient({ baseUrl: cfg.tachi.rpcUrl, timeoutMs: 6000 });
   const started = Date.now();
@@ -226,7 +236,9 @@ export async function probeTachiSignetVault(): Promise<{
     mode: liveVaultLoaded ? 'live-onchain' : 'live-rpc-simulated',
   };
 
-  return { chainStatus, vault };
+  const output = { chainStatus, vault };
+  cachedTachiProbe = { result: output, expiresAt: Date.now() + 18_000 };
+  return output;
 }
 
 export async function executeOrSimulateTachiGuard(params: {
@@ -355,6 +367,7 @@ export async function executeOrSimulateTachiGuard(params: {
         localVaultState.hedgeAllocatedSats += amountSats;
         localVaultState.totalExecutions += 1;
         localVaultState.approvedActionHashes.delete(actionHash.toLowerCase());
+        cachedTachiProbe = null;
 
         return {
           allowed: true,
@@ -395,6 +408,7 @@ export async function executeOrSimulateTachiGuard(params: {
   localVaultState.hedgeAllocatedSats += amountSats;
   localVaultState.totalExecutions += 1;
   localVaultState.approvedActionHashes.delete(actionHash.toLowerCase());
+  cachedTachiProbe = null;
 
   const simTxHash = keccak256(encodePacked(['bytes32', 'uint256'], [actionHash, BigInt(Date.now())]));
   return {

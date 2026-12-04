@@ -17,6 +17,7 @@ import {
   initWalletDiscovery,
   type DetectedWallet,
 } from './lib/wallet';
+import { INITIAL_BOOTSTRAP } from './lib/initialState';
 import { TopBar } from './components/TopBar';
 import { WalletModal } from './components/WalletModal';
 import { FleetTopology } from './components/FleetTopology';
@@ -30,9 +31,8 @@ import { EnterpriseFooter } from './components/EnterpriseFooter';
 const DISCONNECT_LOCK_KEY = 'aegisfleet_wallet_disconnected';
 
 export const App: React.FC = () => {
-  const [data, setData] = useState<FleetBootstrapResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [data, setData] = useState<FleetBootstrapResponse>(INITIAL_BOOTSTRAP);
+  const [refreshing, setRefreshing] = useState(true);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<WorkbenchTab>('recorder');
@@ -64,7 +64,6 @@ export const App: React.FC = () => {
         err instanceof Error ? err.message : 'Unable to reach AegisFleet control plane.'
       );
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   }, []);
@@ -219,67 +218,52 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {loading || !data ? (
-          <section className="panel" style={{ padding: '42px 24px', textAlign: 'center' }}>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem', marginBottom: 6 }}>
-              Synchronizing Live Three-Chain Telemetry
-            </div>
-            <p style={{ fontSize: '0.86rem', color: 'var(--ink-slate)' }}>
-              Probing Sepolia ENSv2 UniversalResolver, Tachi Bitcoin Signet EVM, Hedera Testnet Mirror Node, and live spot feeds...
-            </p>
-          </section>
-        ) : (
-          <>
-            <FleetTopology
+        <FleetTopology
+          agents={data.agents}
+          vault={data.vault}
+          hedera={data.hedera}
+          mission={mission}
+          runningMode={runningMode}
+          onRunMission={handleRunMission}
+          onFocusTab={setActiveTab}
+        />
+
+        <div className="workbench-grid">
+          <div className="workbench-col">
+            <VerificationWorkbench
+              activeTab={activeTab}
+              onChangeTab={setActiveTab}
+              mission={mission}
+              auditLogs={data.recentAuditLogs}
               agents={data.agents}
               vault={data.vault}
               hedera={data.hedera}
-              mission={mission}
-              runningMode={runningMode}
-              onRunMission={handleRunMission}
-              onFocusTab={setActiveTab}
+              onToggleAgentEac={handleToggleAgentEac}
+              eacBusyId={eacBusyId}
             />
+          </div>
 
-            <div className="workbench-grid">
-              <div className="workbench-col">
-                <VerificationWorkbench
-                  activeTab={activeTab}
-                  onChangeTab={setActiveTab}
-                  mission={mission}
-                  auditLogs={data.recentAuditLogs}
-                  agents={data.agents}
-                  vault={data.vault}
-                  hedera={data.hedera}
-                  onToggleAgentEac={handleToggleAgentEac}
-                  eacBusyId={eacBusyId}
-                />
-              </div>
-
-              <div className="workbench-col">
-                <PolicyControlColumn
-                  chains={data.chains}
-                  market={data.market}
-                  vault={data.vault}
-                  hedera={data.hedera}
-                  approvals={data.pendingApprovals}
-                  pauseBusy={pauseBusy}
-                  resolvingApprovalId={resolvingApprovalId}
-                  onTogglePause={handleTogglePause}
-                  onResolveApproval={handleResolveApproval}
-                />
-              </div>
-            </div>
-          </>
-        )}
+          <div className="workbench-col">
+            <PolicyControlColumn
+              chains={data.chains}
+              market={data.market}
+              vault={data.vault}
+              hedera={data.hedera}
+              approvals={data.pendingApprovals}
+              pauseBusy={pauseBusy}
+              resolvingApprovalId={resolvingApprovalId}
+              onTogglePause={handleTogglePause}
+              onResolveApproval={handleResolveApproval}
+            />
+          </div>
+        </div>
       </main>
 
-      {data && (
-        <EnterpriseFooter
-          chains={data.chains}
-          vault={data.vault}
-          hedera={data.hedera}
-        />
-      )}
+      <EnterpriseFooter
+        chains={data.chains}
+        vault={data.vault}
+        hedera={data.hedera}
+      />
 
       <WalletModal
         open={walletModalOpen}

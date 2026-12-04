@@ -1,0 +1,1284 @@
+/* ============================================================================
+   AEGISFLEET - APPLICATION LAYOUT & COMPONENT STYLES
+   1380px Widescreen Symmetrical Grid | Windows 150% (1280x613) Verified
+   ============================================================================ */
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--vault-paper);
+}
+
+/* ---------- Top Navigation Bar (56px single line) ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  height: 56px;
+  background: rgba(247, 246, 242, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--ledger-line);
+}
+
+.topbar-inner {
+  max-width: 1380px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-name {
+  font-size: 1.07rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink-obsidian);
+  line-height: 1.05;
+}
+
+.brand-sub {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-slate);
+  line-height: 1.1;
+}
+
+.chain-heartbeats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.chain-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  background: var(--vault-card);
+  border: 1px solid var(--ledger-line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-graphite);
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.chain-pill:hover {
+  border-color: var(--ledger-line-strong);
+  background: var(--vault-hover);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.status-dot.online {
+  background: var(--cleared-ink);
+}
+
+.status-dot.offline {
+  background: var(--crimson-seal-ink);
+}
+
+.chain-latency {
+  font-size: 0.74rem;
+  color: var(--ink-pewter);
+  font-weight: 500;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  background: var(--vault-card);
+  border: 1px solid var(--ledger-line);
+  color: var(--ink-graphite);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--vault-hover);
+  border-color: var(--ledger-line-strong);
+  color: var(--ink-obsidian);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--r-control);
+  background: var(--malachite);
+  border: 1px solid var(--malachite);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--malachite-hover);
+  border-color: var(--malachite-hover);
+}
+
+.btn-crimson {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  background: var(--crimson-seal-bg);
+  border: 1px solid var(--crimson-seal-border);
+  color: var(--crimson-seal-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.btn-crimson:hover:not(:disabled) {
+  background: #fbd9d9;
+  border-color: rgba(180, 35, 24, 0.42);
+}
+
+.btn-amber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  background: var(--amber-gate-bg);
+  border: 1px solid var(--amber-gate-border);
+  color: var(--amber-gate-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.btn-amber:hover:not(:disabled) {
+  background: #fde8c7;
+  border-color: rgba(180, 83, 9, 0.42);
+}
+
+/* Wallet dropdown pill */
+.wallet-menu-wrap {
+  position: relative;
+}
+
+.wallet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  background: var(--vault-card);
+  border: 1px solid var(--ledger-line-strong);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-obsidian);
+  white-space: nowrap;
+}
+
+.wallet-pill:hover {
+  background: var(--vault-hover);
+}
+
+.wallet-pill-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.wallet-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 248px;
+  background: var(--vault-card);
+  border-radius: var(--r-panel);
+  box-shadow: var(--elev-pop);
+  padding: 6px;
+  z-index: var(--z-dropdown);
+}
+
+.wallet-dropdown-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ledger-line-soft);
+  margin-bottom: 4px;
+}
+
+.wallet-dropdown-net {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--cleared-ink);
+}
+
+.wallet-dropdown-addr {
+  font-size: 0.82rem;
+  color: var(--ink-obsidian);
+  margin-top: 2px;
+}
+
+.wallet-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-graphite);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+
+.wallet-dropdown-item:hover {
+  background: var(--vault-hover);
+  color: var(--ink-obsidian);
+}
+
+.wallet-dropdown-item.danger {
+  color: var(--crimson-seal-ink);
+}
+
+.wallet-dropdown-item.danger:hover {
+  background: var(--crimson-seal-bg);
+}
+
+/* ---------- Main Container ---------- */
+.main-wrap {
+  flex: 1;
+  width: 100%;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 16px 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Hero Command Strip + Signature Topology Panel ---------- */
+.panel {
+  background: var(--vault-card);
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--elev-card);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.topology-panel {
+  overflow: hidden;
+}
+
+.command-header {
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--ledger-line-soft);
+}
+
+.command-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 550px;
+}
+
+.command-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.command-title {
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--ink-obsidian);
+}
+
+.command-sub {
+  font-size: 0.88rem;
+  color: var(--ink-slate);
+  line-height: 1.45;
+}
+
+.command-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.attack-split-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.attack-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 280px;
+  background: var(--vault-card);
+  border-radius: var(--r-panel);
+  box-shadow: var(--elev-pop);
+  padding: 6px;
+  z-index: var(--z-dropdown);
+}
+
+.attack-menu-btn {
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.attack-menu-btn:hover {
+  background: var(--crimson-seal-bg);
+}
+
+.attack-menu-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--crimson-seal-ink);
+}
+
+.attack-menu-desc {
+  font-size: 0.76rem;
+  color: var(--ink-slate);
+}
+
+/* Status Banner inside Topology Panel */
+.verdict-strip {
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--ledger-line-soft);
+  font-size: 0.86rem;
+}
+
+.verdict-strip.allowed {
+  background: var(--cleared-bg);
+  color: var(--cleared-ink);
+}
+
+.verdict-strip.rejected {
+  background: var(--crimson-seal-bg);
+  color: var(--crimson-seal-ink);
+}
+
+.verdict-strip.escalated {
+  background: var(--amber-gate-bg);
+  color: var(--amber-gate-ink);
+}
+
+.verdict-strip.idle {
+  background: var(--vault-canvas);
+  color: var(--ink-graphite);
+}
+
+.verdict-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.verdict-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+}
+
+/* 1:1 Interactive Topology Viewport */
+.topology-toolbar {
+  padding: 8px 20px;
+  background: var(--vault-canvas);
+  border-bottom: 1px solid var(--ledger-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.topology-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-slate);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.topology-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zoom-btn {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: var(--r-chip);
+  background: var(--vault-card);
+  border: 1px solid var(--ledger-line);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-graphite);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoom-btn:hover {
+  background: var(--vault-hover);
+  color: var(--ink-obsidian);
+}
+
+.topology-viewport {
+  position: relative;
+  height: 248px;
+  background-color: var(--vault-canvas);
+  background-image: radial-gradient(rgba(20, 23, 26, 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.topology-viewport.expanded {
+  height: 350px;
+}
+
+.topology-viewport:active {
+  cursor: grabbing;
+}
+
+.topology-stage {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* ---------- Equal-Height 7fr : 5fr Workbench ---------- */
+.workbench-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.workbench-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.workbench-col > .panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Custom Segmented Tabs (Zero native <select>) */
+.panel-tabs-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ledger-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.segmented-track {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--r-control);
+  background: var(--vault-inset);
+  gap: 3px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.segmented-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-slate);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.segmented-btn:hover {
+  color: var(--ink-obsidian);
+}
+
+.segmented-btn.active {
+  background: var(--vault-card);
+  color: var(--malachite-ink);
+  box-shadow: 0 1px 2px rgba(20, 23, 26, 0.08);
+}
+
+.panel-body {
+  padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Semantic Badges ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge.cleared {
+  background: var(--cleared-bg);
+  color: var(--cleared-ink);
+  border: 1px solid var(--cleared-border);
+}
+
+.badge.amber {
+  background: var(--amber-gate-bg);
+  color: var(--amber-gate-ink);
+  border: 1px solid var(--amber-gate-border);
+}
+
+.badge.crimson {
+  background: var(--crimson-seal-bg);
+  color: var(--crimson-seal-ink);
+  border: 1px solid var(--crimson-seal-border);
+}
+
+.badge.neutral {
+  background: var(--vault-inset);
+  color: var(--ink-graphite);
+  border: 1px solid var(--ledger-line);
+}
+
+/* ---------- Flight Recorder Trace Rows ---------- */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-slate);
+}
+
+.trace-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+
+.trace-row {
+  padding: 11px 14px;
+  background: var(--vault-card);
+  border-bottom: 1px solid var(--ledger-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.trace-row:last-child {
+  border-bottom: 0;
+}
+
+.trace-row.highlight {
+  background: var(--vault-canvas);
+}
+
+.trace-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.trace-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trace-step-num {
+  width: 21px;
+  height: 21px;
+  border-radius: 9999px;
+  background: var(--vault-inset);
+  color: var(--ink-obsidian);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.trace-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-obsidian);
+}
+
+.trace-actor {
+  font-size: 0.76rem;
+  color: var(--ink-pewter);
+}
+
+.trace-summary {
+  font-size: 0.83rem;
+  color: var(--ink-graphite);
+  line-height: 1.45;
+  padding-left: 29px;
+}
+
+.trace-proof-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-left: 29px;
+  font-size: 0.76rem;
+  color: var(--ink-pewter);
+  flex-wrap: wrap;
+}
+
+.explorer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--malachite-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.explorer-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- HCS Immutable Ledger Table ---------- */
+.hcs-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+
+.hcs-item {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ledger-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--vault-card);
+}
+
+.hcs-item:last-child {
+  border-bottom: 0;
+}
+
+.hcs-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hcs-summary {
+  font-size: 0.82rem;
+  color: var(--ink-graphite);
+}
+
+/* ---------- ENSv2 Agent Profiles ---------- */
+.ens-fleet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ens-agent-block {
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-control);
+  padding: 13px 14px;
+  background: var(--vault-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ens-agent-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ens-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink-obsidian);
+}
+
+.ens-role-sub {
+  font-size: 0.8rem;
+  color: var(--ink-slate);
+  margin-top: 2px;
+}
+
+.ens-record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ens-record-cell {
+  background: var(--vault-card);
+  border: 1px solid var(--ledger-line-soft);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ens-record-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--malachite-ink);
+  text-transform: uppercase;
+}
+
+.ens-record-val {
+  font-size: 0.78rem;
+  color: var(--ink-graphite);
+  word-break: break-all;
+}
+
+/* ---------- Tachi Vault & x402 Inspector ---------- */
+.vault-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metric-well {
+  background: var(--vault-canvas);
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-control);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metric-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-slate);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.metric-value {
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: var(--ink-obsidian);
+}
+
+.metric-hint {
+  font-size: 0.75rem;
+  color: var(--ink-pewter);
+}
+
+.code-well {
+  background: var(--vault-inset);
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-control);
+  padding: 12px;
+  font-size: 0.78rem;
+  color: var(--ink-obsidian);
+  overflow-x: auto;
+  line-height: 1.48;
+  margin: 0;
+}
+
+/* ---------- Right Column: Telemetry, Guardrails & Approvals ---------- */
+.right-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ledger-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.right-section:last-child {
+  border-bottom: 0;
+  flex: 1;
+}
+
+.spot-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.spot-cell {
+  background: var(--vault-canvas);
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-control);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spot-sym {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-slate);
+}
+
+.spot-price {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ink-obsidian);
+}
+
+.spot-chg {
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.spot-chg.up {
+  color: var(--cleared-ink);
+}
+
+.spot-chg.down {
+  color: var(--crimson-seal-ink);
+}
+
+.headline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.headline-item {
+  font-size: 0.8rem;
+  color: var(--ink-graphite);
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  line-height: 1.38;
+}
+
+.guard-meter-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.meter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.meter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-graphite);
+}
+
+.meter-track {
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--vault-inset);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--malachite);
+  transition: transform var(--dur-med) var(--ease-out);
+  transform-origin: left center;
+}
+
+.meter-fill.warn {
+  background: var(--amber-gate-ink);
+}
+
+.meter-fill.danger {
+  background: var(--crimson-seal-ink);
+}
+
+.breaker-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--vault-canvas);
+  border: 1px solid var(--ledger-line);
+}
+
+.approval-card {
+  border: 1px solid var(--amber-gate-border);
+  background: var(--amber-gate-bg);
+  border-radius: var(--r-control);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.approval-card.resolved {
+  border-color: var(--ledger-line);
+  background: var(--vault-canvas);
+}
+
+.approval-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.empty-well {
+  padding: 16px 14px;
+  border-radius: var(--r-control);
+  background: var(--vault-canvas);
+  border: 1px dashed var(--ledger-line-strong);
+  font-size: 0.82rem;
+  color: var(--ink-slate);
+  line-height: 1.48;
+}
+
+/* ---------- Modal Dialog ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 23, 26, 0.44);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: var(--z-modal);
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 460px;
+  background: var(--vault-card);
+  border: 1px solid var(--ledger-line);
+  border-radius: var(--r-panel);
+  box-shadow: var(--elev-pop);
+  overflow: hidden;
+}
+
+.modal-box.wide {
+  max-width: 640px;
+}
+
+.modal-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ledger-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modal-title {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.modal-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.wallet-row-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: var(--r-control);
+  background: var(--vault-canvas);
+  border: 1px solid var(--ledger-line);
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+
+.wallet-row-btn:hover {
+  border-color: var(--malachite-border);
+  background: var(--vault-hover);
+}
+
+.wallet-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wallet-row-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+
+/* ---------- Enterprise Footer ---------- */
+.site-footer {
+  border-top: 1px solid var(--ledger-line);
+  background: #14171a;
+  color: #e6e8eb;
+  margin-top: auto;
+}
+
+.footer-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 28px 20px 22px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 24px;
+}
+
+.footer-col-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9ba5b0;
+  margin-bottom: 10px;
+}
+
+.footer-text {
+  font-size: 0.82rem;
+  color: #bcc4cd;
+  line-height: 1.55;
+}
+
+.footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.footer-link {
+  font-size: 0.82rem;
+  color: #d3d8de;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.footer-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-bottom {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 14px 20px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: #9ba5b0;
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+@media (max-width: 1080px) {
+  .chain-heartbeats {
+    display: none;
+  }
+  .workbench-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar-inner {
+    padding: 0 12px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .main-wrap {
+    padding: 12px 12px 24px;
+    overflow-x: hidden;
+  }
+  .command-header {
+    padding: 14px;
+  }
+  .command-actions {
+    width: 100%;
+  }
+  .command-actions > button,
+  .attack-split-wrap,
+  .attack-split-wrap > button {
+    width: 100%;
+  }
+  .panel-body {
+    padding: 12px;
+  }
+  .trace-summary,
+  .trace-proof-row {
+    padding-left: 0;
+  }
+  .ens-record-grid,
+  .vault-metrics-strip,
+  .spot-strip {
+    grid-template-columns: 1fr;
+  }
+  .footer-inner {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "aegisfleet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AegisFleet — Autonomous multi-agent guarded BTC & DeFi treasury across Tachi Bitcoin Signet EVM, ENSv2 Sepolia, and Hedera Testnet.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "compile:contracts": "tsx scripts/compile-contracts.ts",
+    "deploy:tachi": "tsx scripts/deploy-tachi.ts",
+    "deploy:sepolia": "tsx scripts/deploy-sepolia-ens.ts",
+    "deploy:hedera": "tsx scripts/deploy-hedera.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "@hashgraph/hedera-agent-kit": "^4.2.0",
+    "@hiero-ledger/sdk": "2.90.1",
+    "@noble/curves": "^2.4.0",
+    "@tachibtc/tachi-sdk-ts": "^0.3.0",
+    "hono": "^4.7.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vercel/node": "^5.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "solc": "^0.8.39",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.0"
+  }
+}

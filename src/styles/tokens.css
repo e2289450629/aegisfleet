@@ -1,0 +1,163 @@
+/* ============================================================================
+   AEGISFLEET - SOVEREIGN VAULT TELEMETRY DESIGN SYSTEM
+   Locked Alabaster Ledger (#F7F6F2) + Deep Vault Malachite (#0D5C48)
+   Four-tier Obsidian Ink Hierarchy | WCAG AA Verified | Zero AI-Slop
+   ============================================================================ */
+
+:root {
+  /* Physical Surface World: Swiss Bullion Ledger & Flight-Recorder Deck */
+  --vault-paper: #f7f6f2;
+  --vault-card: #ffffff;
+  --vault-inset: #efece5;
+  --vault-hover: #f3f1eb;
+  --vault-canvas: #faf9f6;
+
+  /* Quiet Structural Ledger Lines (never harsh solid black) */
+  --ledger-line: rgba(20, 23, 26, 0.10);
+  --ledger-line-strong: rgba(20, 23, 26, 0.18);
+  --ledger-line-soft: rgba(20, 23, 26, 0.06);
+
+  /* Single Whisper-Quiet Elevation Strategy (no wide drop shadows) */
+  --elev-card: 0 1px 2px rgba(20, 23, 26, 0.045);
+  --elev-pop: 0 8px 24px rgba(20, 23, 26, 0.09), 0 0 0 1px rgba(20, 23, 26, 0.08);
+
+  /* Four-Tier Ink Hierarchy (all body/meta >= 4.5:1 on #F7F6F2 and #FFFFFF) */
+  --ink-obsidian: #14171a;
+  --ink-graphite: #3b424a;
+  --ink-slate: #555f69;
+  --ink-pewter: #68727d;
+
+  /* Single Locked Primary Brand Accent: Deep Vault Malachite */
+  --malachite: #0d5c48;
+  --malachite-hover: #094737;
+  --malachite-active: #073a2d;
+  --malachite-soft: rgba(13, 92, 72, 0.08);
+  --malachite-border: rgba(13, 92, 72, 0.24);
+  --malachite-ink: #0a4d3c;
+
+  /* Semantic Verification States (always paired with icon + text label) */
+  --cleared-ink: #0f6e56;
+  --cleared-bg: #e8f5f0;
+  --cleared-border: rgba(15, 110, 86, 0.24);
+
+  --amber-gate-ink: #9a4708;
+  --amber-gate-bg: #fef3e2;
+  --amber-gate-border: rgba(180, 83, 9, 0.26);
+
+  --crimson-seal-ink: #b42318;
+  --crimson-seal-bg: #fdecec;
+  --crimson-seal-border: rgba(180, 35, 24, 0.26);
+
+  /* Typography */
+  --font-ui: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Concentric Corner Radius Scale */
+  --r-panel: 12px;
+  --r-control: 8px;
+  --r-chip: 6px;
+  --r-pill: 9999px;
+
+  /* Semantic Z-Index Scale */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-dropdown: 40;
+  --z-modal: 60;
+
+  /* Motion (< 220ms strong custom ease-out) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 130ms;
+  --dur-med: 200ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Proportional density scaling for Windows 150% DPI (1280x613 CSS viewport) */
+@media (min-width: 960px) and (max-width: 1340px) {
+  html {
+    font-size: 13px;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--vault-paper);
+  color: var(--ink-obsidian);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+  color: var(--ink-obsidian);
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--malachite);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

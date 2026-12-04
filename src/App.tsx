@@ -1,0 +1,292 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import type {
+  ChainStatus,
+  FleetBootstrapResponse,
+  MissionMode,
+  MissionRun,
+} from '../shared/types';
+import {
+  fetchBootstrap,
+  runMission,
+  resolveApproval,
+  toggleCircuitBreaker,
+  toggleAgentEac,
+} from './lib/api';
+import {
+  connectWalletDirect,
+  initWalletDiscovery,
+  type DetectedWallet,
+} from './lib/wallet';
+import { TopBar } from './components/TopBar';
+import { WalletModal } from './components/WalletModal';
+import { FleetTopology } from './components/FleetTopology';
+import {
+  VerificationWorkbench,
+  type WorkbenchTab,
+} from './components/VerificationWorkbench';
+import { PolicyControlColumn } from './components/PolicyControlColumn';
+import { EnterpriseFooter } from './components/EnterpriseFooter';
+
+const DISCONNECT_LOCK_KEY = 'aegisfleet_wallet_disconnected';
+
+export const App: React.FC = () => {
+  const [data, setData] = useState<FleetBootstrapResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<WorkbenchTab>('recorder');
+  const [mission, setMission] = useState<MissionRun | null>(null);
+  const [runningMode, setRunningMode] = useState<MissionMode | null>(null);
+  const [pauseBusy, setPauseBusy] = useState(false);
+  const [eacBusyId, setEacBusyId] = useState<number | null>(null);
+  const [resolvingApprovalId, setResolvingApprovalId] = useState<string | null>(null);
+
+  // Wallet state
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [connectingWalletId, setConnectingWalletId] = useState<string | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [connectedWallet, setConnectedWallet] = useState<DetectedWallet | null>(null);
+  const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
+  const [connectedChainHex, setConnectedChainHex] = useState<string>('0xaa36a7');
+
+  const syncBootstrap = useCallback(async (silent = false) => {
+    if (!silent) setRefreshing(true);
+    try {
+      const next = await fetchBootstrap();
+      setData(next);
+      if (next.lastMission) {
+        setMission((prev) => prev ?? next.lastMission);
+      }
+      setErrorBanner(null);
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error ? err.message : 'Unable to reach AegisFleet control plane.'
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    initWalletDiscovery();
+    syncBootstrap(false);
+    const interval = window.setInterval(() => {
+      syncBootstrap(true);
+    }, 30_000);
+    return () => window.clearInterval(interval);
+  }, [syncBootstrap]);
+
+  // Listen to active wallet account / chain changes
+  useEffect(() => {
+    const provider = connectedWallet?.provider;
+    if (!provider?.on) return;
+    const onAccountsChanged = (accounts: unknown) => {
+      if (Array.isArray(accounts) && typeof accounts[0] === 'string') {
+        setConnectedAddress(accounts[0]);
+      } else {
+        setConnectedAddress(null);
+        setConnectedWallet(null);
+      }
+    };
+    const onChainChanged = (chainId: unknown) => {
+      if (typeof chainId === 'string') setConnectedChainHex(chainId);
+    };
+    provider.on('accountsChanged', onAccountsChanged);
+    provider.on('chainChanged', onChainChanged);
+    return () => {
+      provider.removeListener?.('accountsChanged', onAccountsChanged);
+      provider.removeListener?.('chainChanged', onChainChanged);
+    };
+  }, [connectedWallet]);
+
+  const handleSelectWallet = async (wallet: DetectedWallet) => {
+    setConnectingWalletId(wallet.id);
+    setWalletError(null);
+    try {
+      const { address, chainIdHex } = await connectWalletDirect(wallet);
+      window.localStorage.removeItem(DISCONNECT_LOCK_KEY);
+      setConnectedWallet(wallet);
+      setConnectedAddress(address);
+      setConnectedChainHex(chainIdHex);
+      setWalletModalOpen(false);
+    } catch (err) {
+      setWalletError(
+        err instanceof Error ? err.message : 'Wallet connection was cancelled or timed out.'
+      );
+    } finally {
+      setConnectingWalletId(null);
+    }
+  };
+
+  const handleDisconnectWallet = () => {
+    window.localStorage.setItem(DISCONNECT_LOCK_KEY, '1');
+    setConnectedAddress(null);
+    setConnectedWallet(null);
+  };
+
+  const handleRunMission = async (mode: MissionMode) => {
+    setRunningMode(mode);
+    setErrorBanner(null);
+    try {
+      const res = await runMission(mode);
+      setMission(res.mission);
+      setData(res.bootstrap);
+      setActiveTab('recorder');
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Mission execution failed.');
+    } finally {
+      setRunningMode(null);
+    }
+  };
+
+  const handleResolveApproval = async (id: string, decision: 'approve' | 'reject') => {
+    setResolvingApprovalId(id);
+    setErrorBanner(null);
+    try {
+      const res = await resolveApproval(id, decision);
+      setData(res.bootstrap);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to resolve approval.');
+    } finally {
+      setResolvingApprovalId(null);
+    }
+  };
+
+  const handleTogglePause = async (paused: boolean) => {
+    setPauseBusy(true);
+    try {
+      const res = await toggleCircuitBreaker(paused);
+      setData(res.bootstrap);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to toggle circuit breaker.');
+    } finally {
+      setPauseBusy(false);
+    }
+  };
+
+  const handleToggleAgentEac = async (agentId: number, active: boolean) => {
+    setEacBusyId(agentId);
+    try {
+      const res = await toggleAgentEac(agentId, active);
+      setData(res.bootstrap);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to update EAC permission.');
+    } finally {
+      setEacBusyId(null);
+    }
+  };
+
+  const handleSelectChainTab = (chain: ChainStatus['key']) => {
+    if (chain === 'sepolia') setActiveTab('ens');
+    else if (chain === 'tachi') setActiveTab('tachi');
+    else setActiveTab('recorder');
+  };
+
+  return (
+    <div id="top" className="app-shell">
+      <TopBar
+        chains={data?.chains ?? []}
+        refreshing={refreshing}
+        onRefresh={() => syncBootstrap(false)}
+        connectedAddress={connectedAddress}
+        connectedChainHex={connectedChainHex}
+        connectedWallet={connectedWallet}
+        onOpenWalletModal={() => {
+          setWalletError(null);
+          setWalletModalOpen(true);
+        }}
+        onDisconnectWallet={handleDisconnectWallet}
+        onSelectChainTab={handleSelectChainTab}
+      />
+
+      <main className="main-wrap">
+        {errorBanner && (
+          <div
+            role="alert"
+            style={{
+              padding: '10px 14px',
+              borderRadius: '8px',
+              background: 'var(--crimson-seal-bg)',
+              border: '1px solid var(--crimson-seal-border)',
+              color: 'var(--crimson-seal-ink)',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+            }}
+          >
+            {errorBanner}
+          </div>
+        )}
+
+        {loading || !data ? (
+          <section className="panel" style={{ padding: '42px 24px', textAlign: 'center' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.05rem', marginBottom: 6 }}>
+              Synchronizing Live Three-Chain Telemetry
+            </div>
+            <p style={{ fontSize: '0.86rem', color: 'var(--ink-slate)' }}>
+              Probing Sepolia ENSv2 UniversalResolver, Tachi Bitcoin Signet EVM, Hedera Testnet Mirror Node, and live spot feeds...
+            </p>
+          </section>
+        ) : (
+          <>
+            <FleetTopology
+              agents={data.agents}
+              vault={data.vault}
+              hedera={data.hedera}
+              mission={mission}
+              runningMode={runningMode}
+              onRunMission={handleRunMission}
+              onFocusTab={setActiveTab}
+            />
+
+            <div className="workbench-grid">
+              <div className="workbench-col">
+                <VerificationWorkbench
+                  activeTab={activeTab}
+                  onChangeTab={setActiveTab}
+                  mission={mission}
+                  auditLogs={data.recentAuditLogs}
+                  agents={data.agents}
+                  vault={data.vault}
+                  hedera={data.hedera}
+                  onToggleAgentEac={handleToggleAgentEac}
+                  eacBusyId={eacBusyId}
+                />
+              </div>
+
+              <div className="workbench-col">
+                <PolicyControlColumn
+                  market={data.market}
+                  vault={data.vault}
+                  hedera={data.hedera}
+                  approvals={data.pendingApprovals}
+                  pauseBusy={pauseBusy}
+                  resolvingApprovalId={resolvingApprovalId}
+                  onTogglePause={handleTogglePause}
+                  onResolveApproval={handleResolveApproval}
+                />
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+
+      {data && (
+        <EnterpriseFooter
+          chains={data.chains}
+          vault={data.vault}
+          hedera={data.hedera}
+        />
+      )}
+
+      <WalletModal
+        open={walletModalOpen}
+        connectingId={connectingWalletId}
+        errorMsg={walletError}
+        onClose={() => setWalletModalOpen(false)}
+        onSelectWallet={handleSelectWallet}
+      />
+    </div>
+  );
+};

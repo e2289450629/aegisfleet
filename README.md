@@ -1,0 +1,94 @@
+# AegisFleet
+
+**Autonomous Policy-Guarded BTC & DeFi Multi-Agent Treasury**
+
+Built from scratch for **ETHGlobal Agentic Markets 2026**, targeting:
+- **Tachi (Bitcoin Signet EVM)** — Guarded DeFi Vault (`GuardedBTCVault.sol`) + x402 Paid BTC Risk Signals
+- **ENS (Ethereum Sepolia ENSv2)** — Hierarchical Agent Subnames + ENSIP-25 / 26 / 28 / 31 + Enhanced Access Control (EAC)
+- **Hedera (Smartest DeFi Agent)** — `@hashgraph/hedera-agent-kit` v4 + Custom Spend-Cap `AbstractPolicy` + Immutable HCS Audit Trail + HCS-14 UAID
+
+---
+
+## Problem & Architecture
+
+Autonomous AI agents managing treasury capital create an asymmetric tail risk: a single hallucination or prompt injection can drain funds to an attacker address or breach risk limits.
+
+**AegisFleet** strictly separates **probabilistic AI reasoning** from **deterministic smart contract execution**:
+
+```text
+  [1. Sepolia ENSv2]       [2. HTTP x402 Gate]       [3. Signal Oracle]
+sentinel.aegisfleet.eth ──▶ HTTP 402 → Pay → 200 ──▶ oracle.aegisfleet.eth
+ (ENSIP-25/26/28/31)         (100 sats / $0.005)       (Signed BTC Risk Score)
+                                                               │
+                                                               ▼
+  [6. Hedera HCS Audit]    [5. Guarded Firewall]     [4. AI Coordinator]
+  Immutable HCS Topic   ◀── Allowed / Human Gate / ◀── executor.aegisfleet.eth
+  (HashScan Verified)       On-Chain Revert Trap       (Gemini + Hedera Agent Kit)
+```
+
+### Three-Track Technical Highlights
+
+1. **Tachi Bitcoin Signet EVM (`0x54434849`)**
+   - `contracts/GuardedBTCVault.sol` compiles under **790k gas** (safely within Tachi's 1,000,000 gas per-tx cap).
+   - Enforces hard single-tx caps (`ExceedsSingleTxLimit`), 24-hour rolling spend budgets (`ExceedsDailyLimit`), destination allowlists (`TargetNotWhitelisted`), human-in-the-loop co-sign thresholds (`RequiresHumanApproval`), x402 signal receipt linkage (`MissingX402SignalProof`), and an emergency circuit breaker (`VaultIsPaused`).
+   - Uses `@tachibtc/tachi-sdk-ts` + `@noble/curves/secp256k1` BIP-340 Schnorr EVM signing (`buildDeployTx`, `buildCallTx`, `signEVMTx`, `sendEvmTx`, `evmCall`).
+   - Exposes a genuine HTTP `402 Payment Required` endpoint (`GET /api/x402/btc-risk-signal`) returning `PAYMENT-REQUIRED` headers until settled.
+
+2. **ENSv2 on Ethereum Sepolia**
+   - `contracts/ERC8004AgentRegistry.sol` + Sepolia `UniversalResolver` V2 (`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`).
+   - Resolves three specialized subnames (`sentinel`, `oracle`, `executor`) implementing:
+     - **ENSIP-25**: Bidirectional `agent-registration[<registry>][<agentId>] = "1"` verification
+     - **ENSIP-26**: Live capability context + clickable MCP (`/api/mcp`) and A2A (`/.well-known/agent.json`) URLs
+     - **ENSIP-28**: Multi-chain controlled account mappings (Sepolia, Hedera Testnet, Tachi Signet)
+     - **ENSIP-31**: Payment settlement asset & chain preferences
+     - **Enhanced Access Control (EAC)**: Role bitmasks allowing live pruning of compromised agents
+
+3. **Hedera Smartest DeFi Agent (`Chain ID 296`)**
+   - Powered by `@hashgraph/hedera-agent-kit` v4.2 + `@hiero-ledger/sdk`, using `coreConsensusPlugin`, `coreAccountPlugin`, `RejectToolPolicy`, `MaxRecipientsPolicy`, and a custom **`AegisSpendCapPolicy extends AbstractPolicy`**.
+   - Pairs with `contracts/HederaDeFiGuard.sol` on Hedera Testnet EVM (`https://testnet.hashio.io/api`).
+   - Commits every compliant hedge, human escalation, and intercepted rogue attack to an immutable **Hedera Consensus Service (HCS)** topic verifiable on **HashScan**, tagged with **HCS-14** Universal Agent IDs (`uaid:aid:...`).
+
+---
+
+## Local Setup & Verification
+
+```bash
+npm install
+npm run compile:contracts
+npm test
+npm run build
+```
+
+Run local full-stack preview:
+
+```bash
+# Terminal 1: API & Multi-Agent Control Plane (port 8787)
+npx tsx scripts/dev-server.ts
+
+# Terminal 2: Vite Frontend (port 5173)
+npm run dev
+```
+
+### Testnet Deployment Scripts (Testnet Burner Accounts Only)
+
+Copy `.env.example` to `.env.local` and configure isolated testnet credentials:
+
+```bash
+npm run deploy:tachi
+npm run deploy:sepolia
+npm run deploy:hedera
+```
+
+---
+
+## Machine-Readable Agent Discovery Endpoints
+
+- `GET /.well-known/agent.json` — A2A Agent Card
+- `GET /.well-known/x402` — x402 Resource Manifest
+- `GET /openapi.json` — OpenAPI 3.1 Specification
+- `GET /api/x402/btc-risk-signal` — HTTP 402 Paid Risk Signal Endpoint
+- `POST /api/mcp` — Model Context Protocol (JSON-RPC 2.0) Server
+
+## License
+
+MIT

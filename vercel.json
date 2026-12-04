@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/.well-known/agent.json", "destination": "/api/well-known?kind=agent" },
+    { "source": "/.well-known/x402", "destination": "/api/well-known?kind=x402" },
+    { "source": "/openapi.json", "destination": "/api/well-known?kind=openapi" },
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/((?!api/|assets/|favicon.svg).*)", "destination": "/index.html" }
+  ]
+}

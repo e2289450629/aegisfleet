@@ -170,7 +170,7 @@ export async function probeHederaTestnet(forceRefresh = false): Promise<{
     });
     online = netRes.ok;
     if (online) {
-      nodeInfo = 'Mirror Node v1 live 路 Chain ID 296';
+      nodeInfo = 'Mirror Node v1 live · Chain ID 296';
     }
 
     if (online && cfg.hedera.accountId) {

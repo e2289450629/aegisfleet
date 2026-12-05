@@ -12,6 +12,7 @@
     "compile:contracts": "tsx scripts/compile-contracts.ts",
     "deploy:tachi": "tsx scripts/deploy-tachi.ts",
     "deploy:sepolia": "tsx scripts/deploy-sepolia-ens.ts",
+    "register:ensv2": "tsx scripts/register-ensv2.ts",
     "deploy:hedera": "tsx scripts/deploy-hedera.ts",
     "test": "vitest run",
     "test:watch": "vitest"

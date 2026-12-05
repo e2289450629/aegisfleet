@@ -91,7 +91,7 @@ async function main() {
     if (!topicId) {
       throw new Error(`Could not parse created topicId from: ${topicResRaw}`);
     }
-    console.log(`[Hedera] 鉁?HCS Topic LIVE: ${topicId} -> https://hashscan.io/testnet/topic/${topicId}`);
+    console.log(`[Hedera] [OK] HCS Topic LIVE: ${topicId} -> https://hashscan.io/testnet/topic/${topicId}`);
   }
 
   // 2. Submit Genesis HCS-14 Agent Fleet Registration Message
@@ -111,7 +111,7 @@ async function main() {
     message: genesisPayload,
     transactionMemo: 'AegisFleet HCS-14 Genesis',
   });
-  console.log('[Hedera Agent Kit] 鉁?Genesis HCS message committed:', msgRes);
+  console.log('[Hedera Agent Kit] [OK] Genesis HCS message committed:', msgRes);
 
   // 3. Deploy HederaDeFiGuard.sol on Hedera Testnet EVM (Chain ID 296)
   const hexKey = (rawKey.startsWith('0x') ? rawKey : `0x${rawKey}`) as `0x${string}`;
@@ -142,7 +142,7 @@ async function main() {
   });
   const deployReceipt = await publicClient.waitForTransactionReceipt({ hash: deployHash });
   const guardAddr = deployReceipt.contractAddress!;
-  console.log(`[Hedera EVM] 鉁?HederaDeFiGuard LIVE at ${guardAddr} (tx=${deployHash})`);
+  console.log(`[Hedera EVM] [OK] HederaDeFiGuard LIVE at ${guardAddr} (tx=${deployHash})`);
 
   console.log('\nAdd to .env.local:');
   console.log(`HEDERA_HCS_TOPIC_ID=${topicId}`);

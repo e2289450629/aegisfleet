@@ -236,8 +236,8 @@ export async function probeTachiSignetVault(forceRefresh = false): Promise<{
     online,
     latencyMs,
     blockOrNodeInfo: online
-      ? `Validators: ${validatorCount}${blockHeight ? ` 路 Height #${blockHeight}` : ''}${
-          counterValue !== null ? ` 路 Signet EVM live (counter=${counterValue})` : ''
+      ? `Validators: ${validatorCount}${blockHeight ? ` · Height #${blockHeight}` : ''}${
+          counterValue !== null ? ` · Signet EVM live (counter=${counterValue})` : ''
         }`
       : 'Tachi Signet RPC unreachable',
     liveContractAddress: effectiveVaultAddress,

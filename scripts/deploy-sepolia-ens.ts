@@ -56,7 +56,7 @@ async function main() {
   });
   const deployReceipt = await publicClient.waitForTransactionReceipt({ hash: deployHash });
   const registryAddress = deployReceipt.contractAddress!;
-  console.log(`[Sepolia] 鉁?ERC8004AgentRegistry deployed at ${registryAddress} (tx=${deployHash})`);
+  console.log(`[Sepolia] [OK] ERC8004AgentRegistry deployed at ${registryAddress} (tx=${deployHash})`);
 
   // 2. Register 3 Fleet Agents with ENSv2 subnames, HCS-14 UAIDs & EAC role bitmasks
   const fleetAgents = [
@@ -89,7 +89,7 @@ async function main() {
       args: [account.address, ag.ensName, ag.hcs14Uaid, ag.mcpEndpoint, ag.roleMask],
     });
     await publicClient.waitForTransactionReceipt({ hash });
-    console.log(`[Sepolia] 鉁?Registered Agent #${i + 1}: ${ag.ensName} (tx=${hash})`);
+    console.log(`[Sepolia] [OK] Registered Agent #${i + 1}: ${ag.ensName} (tx=${hash})`);
   }
 
   console.log('\nAdd to .env.local:');

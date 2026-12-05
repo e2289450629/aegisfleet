@@ -131,7 +131,7 @@ async function main() {
 
   const receipt = await waitForReceipt(client, deployHash);
   const deployedVault = receipt.contract_address || expectedAddr;
-  console.log(`[Tachi] 鉁?GuardedBTCVault LIVE at ${deployedVault} (status=${receipt.status}, gas=${receipt.gas_used})`);
+  console.log(`[Tachi] [OK] GuardedBTCVault LIVE at ${deployedVault} (status=${receipt.status}, gas=${receipt.gas_used})`);
   console.log(`[Tachi] Explorer: https://signet.tachibtcscan.com/tx/${deployHash}`);
 
   // 2. Verify 1 ALLOWED & 1 REJECTED via live evmCall immediately
@@ -173,7 +173,7 @@ async function main() {
     const callHash = await evmTxHash(signedCall);
     await client.sendEvmTx(signedCall);
     const callReceipt = await waitForReceipt(client, callHash);
-    console.log(`[Tachi] 鉁?Live compliant rebalance confirmed: tx=${callHash} (status=${callReceipt.status})`);
+    console.log(`[Tachi] [OK] Live compliant rebalance confirmed: tx=${callHash} (status=${callReceipt.status})`);
   }
 
   console.log('\nAdd to .env.local:');

@@ -55,6 +55,9 @@ sentinel.aegisfleet.eth ──▶ HTTP 402 → Pay → 200 ──▶ oracle.aegi
 - **Live Demo (Public Vercel)**: https://aegisfleet.vercel.app
 - **Hedera Testnet HCS Audit Topic**: [`0.0.11738908`](https://hashscan.io/testnet/topic/0.0.11738908)
 - **Hedera Testnet `HederaDeFiGuard.sol`**: [`0x557489f77d9c274f3504bd9f17bf364df75fe2a2`](https://hashscan.io/testnet/contract/0x557489f77d9c274f3504bd9f17bf364df75fe2a2)
+- **Sepolia ENSv2 Parent Domain**: `aegisfleet.eth` ([Reveal Tx](https://sepolia.etherscan.io/tx/0x463b03b50f61e6ece612482ac579485ac34dec1cda1747532868f622303d9acf))
+- **Sepolia ENSv2 `OwnedResolver`**: [`0x0C724a5f7FFDC0F43e9C92162007bb0fe671495D`](https://sepolia.etherscan.io/address/0x0C724a5f7FFDC0F43e9C92162007bb0fe671495D)
+- **Sepolia ENSv2 `UserRegistry` Subregistry**: [`0x8dd9E9915007997b7A6F211e3556712fcF939db6`](https://sepolia.etherscan.io/address/0x8dd9E9915007997b7A6F211e3556712fcF939db6) (Hosts live subnames `sentinel.aegisfleet.eth`, `oracle.aegisfleet.eth`, `executor.aegisfleet.eth` with on-chain ENSIP-25 / 26 / 28 / 31 text records)
 - **Sepolia `ERC8004AgentRegistry.sol` (3 Agents Live)**: [`0x18f6d30429a34efb871f18ccd57af47d7092cd21`](https://sepolia.etherscan.io/address/0x18f6d30429a34efb871f18ccd57af47d7092cd21)
 - **Sepolia ENSv2 `UniversalResolver` V2**: [`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`](https://sepolia.etherscan.io/address/0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe)
 - **Tachi Bitcoin Signet EVM RPC**: `https://rpc-signet.tachibtc.com` (Chain ID `0x54434849`)

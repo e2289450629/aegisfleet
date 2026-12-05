@@ -25,6 +25,7 @@ export interface DeploymentConfig {
     parentDomain: string;
     erc8004RegistryAddress: string;
     resolverAddress: string;
+    subregistryAddress: string;
   };
   hedera: {
     network: 'testnet';
@@ -72,7 +73,14 @@ export function getDeploymentConfig(env: Record<string, string | undefined> = pr
         env.ERC8004_REGISTRY_ADDRESS,
         '0x18f6d30429a34efb871f18ccd57af47d7092cd21'
       ),
-      resolverAddress: clean(env.ENS_RESOLVER_ADDRESS),
+      resolverAddress: clean(
+        env.ENS_RESOLVER_ADDRESS,
+        '0x0C724a5f7FFDC0F43e9C92162007bb0fe671495D'
+      ),
+      subregistryAddress: clean(
+        env.ENS_SUBREGISTRY_ADDRESS,
+        '0x8dd9E9915007997b7A6F211e3556712fcF939db6'
+      ),
     },
     hedera: {
       network: 'testnet',

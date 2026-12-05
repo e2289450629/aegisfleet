@@ -273,7 +273,7 @@ export async function probeSepoliaAndResolveFleet(forceRefresh = false): Promise
     online,
     latencyMs,
     blockOrNodeInfo: online
-      ? `Block #${blockNumber.toString()} 路 UniversalResolver V2 ${resolverBytecodePresent ? 'verified' : 'checked'}`
+      ? `Block #${blockNumber.toString()} · UniversalResolver V2 ${resolverBytecodePresent ? 'verified' : 'checked'}`
       : 'Sepolia RPC unreachable',
     liveContractAddress: hasLiveRegistry ? registryAddr : cfg.sepolia.universalResolver,
     mode: hasLiveRegistry ? 'live-onchain' : 'live-rpc-simulated',

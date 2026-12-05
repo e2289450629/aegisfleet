@@ -37,6 +37,8 @@ contract ERC8004AgentRegistry {
     event AgentRoleUpdated(uint256 indexed agentId, uint256 roleMask, bool active);
 
     error OnlyAdmin();
+    error InvalidWallet();
+    error EmptyEnsName();
     error UnknownAgent(uint256 agentId);
 
     modifier onlyAdmin() {
@@ -55,6 +57,8 @@ contract ERC8004AgentRegistry {
         string calldata mcpEndpoint,
         uint256 roleMask
     ) external onlyAdmin returns (uint256 agentId) {
+        if (wallet == address(0)) revert InvalidWallet();
+        if (bytes(ensName).length == 0) revert EmptyEnsName();
         agentId = nextAgentId++;
         agents[agentId] = AgentRecord({
             owner: msg.sender,

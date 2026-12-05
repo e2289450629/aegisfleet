@@ -27,6 +27,7 @@ contract TachiSignalToken {
     }
 
     function transfer(address to, uint256 amount) external returns (bool) {
+        require(to != address(0), "ZERO_ADDRESS");
         require(balanceOf[msg.sender] >= amount, "INSUFFICIENT_BALANCE");
         unchecked {
             balanceOf[msg.sender] -= amount;
@@ -43,6 +44,7 @@ contract TachiSignalToken {
     }
 
     function transferFrom(address from, address to, uint256 amount) external returns (bool) {
+        require(to != address(0), "ZERO_ADDRESS");
         uint256 allowed = allowance[from][msg.sender];
         require(allowed >= amount, "INSUFFICIENT_ALLOWANCE");
         require(balanceOf[from] >= amount, "INSUFFICIENT_BALANCE");
@@ -57,6 +59,7 @@ contract TachiSignalToken {
 
     function faucetMint(address to, uint256 amount) external {
         require(msg.sender == minter, "ONLY_MINTER");
+        require(to != address(0), "ZERO_ADDRESS");
         totalSupply += amount;
         balanceOf[to] += amount;
         emit Transfer(address(0), to, amount);

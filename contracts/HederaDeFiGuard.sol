@@ -8,6 +8,11 @@ pragma solidity ^0.8.24;
  */
 contract HederaDeFiGuard {
     error Unauthorized();
+    error InvalidAddress();
+    error InvalidBounds();
+    error ZeroAmount();
+    error MissingX402Proof();
+    error ProofAlreadyConsumed(bytes32 x402ProofHash);
     error GuardPaused();
     error ExceedsMaxHedge(uint256 requested, uint256 maxAllowed);
     error RequiresHumanSignoff(bytes32 proposalId, uint256 amount, uint256 threshold);
@@ -35,6 +40,7 @@ contract HederaDeFiGuard {
     bool public paused;
 
     mapping(bytes32 => bool) public approvedProposals;
+    mapping(bytes32 => bool) public usedX402Proofs;
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert Unauthorized();
@@ -54,6 +60,10 @@ contract HederaDeFiGuard {
         uint256 _maxSingleHedgeTinybar,
         uint256 _humanThresholdTinybar
     ) {
+        if (_agent == address(0)) revert InvalidAddress();
+        if (_maxSingleHedgeTinybar == 0 || _humanThresholdTinybar > _maxSingleHedgeTinybar) {
+            revert InvalidBounds();
+        }
         owner = msg.sender;
         agent = _agent;
         hcsTopicId = _hcsTopicId;
@@ -74,6 +84,9 @@ contract HederaDeFiGuard {
         string calldata hcsAuditRef
     ) external onlyAgentOrOwner returns (uint256 actionId, uint256 updatedHfBps) {
         if (paused) revert GuardPaused();
+        if (amountTinybar == 0) revert ZeroAmount();
+        if (x402ProofHash == bytes32(0)) revert MissingX402Proof();
+        if (usedX402Proofs[x402ProofHash]) revert ProofAlreadyConsumed(x402ProofHash);
         if (amountTinybar > maxSingleHedgeTinybar) {
             revert ExceedsMaxHedge(amountTinybar, maxSingleHedgeTinybar);
         }
@@ -86,6 +99,7 @@ contract HederaDeFiGuard {
             approvedProposals[proposalId] = false;
         }
 
+        usedX402Proofs[x402ProofHash] = true;
         collateralTinybar += amountTinybar;
         updatedHfBps = healthFactorBps();
         actionId = ++totalHedges;
@@ -96,6 +110,11 @@ contract HederaDeFiGuard {
     function approveProposal(bytes32 proposalId) external onlyOwner {
         approvedProposals[proposalId] = true;
         emit ProposalApproved(proposalId, msg.sender);
+    }
+
+    function setAgent(address _agent) external onlyOwner {
+        if (_agent == address(0)) revert InvalidAddress();
+        agent = _agent;
     }
 
     function setHcsTopicId(string calldata _topicId) external onlyOwner {

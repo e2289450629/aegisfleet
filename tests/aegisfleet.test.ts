@@ -30,7 +30,7 @@ import {
   computeGuardedActionHash,
   resetLocalDemoBudget,
 } from '../api/lib/tachiVault.ts';
-import { AegisSpendCapPolicy } from '../api/lib/hederaAgent.ts';
+import { AegisSpendCapPolicy, normalizeHederaTimestamp } from '../api/lib/hederaAgent.ts';
 import {
   signApprovalToken,
   verifyApprovalToken,
@@ -51,6 +51,9 @@ describe('AegisFleet Smart Contracts & Tachi Signet EVM Constraints', () => {
     const abiNames = COMPILED_CONTRACTS.GuardedBTCVault.abi.map((x: { name?: string }) => x.name);
     expect(abiNames).toContain('SignalReceiptAlreadyUsed');
     expect(abiNames).toContain('InvalidPolicyBounds');
+    const hederaAbiNames = COMPILED_CONTRACTS.HederaDeFiGuard.abi.map((x: { name?: string }) => x.name);
+    expect(hederaAbiNames).toContain('ProofAlreadyConsumed');
+    expect(hederaAbiNames).toContain('InvalidBounds');
     expect(COMPILED_CONTRACTS.ERC8004AgentRegistry.deployedBytecodeSize).toBeGreaterThan(500);
     expect(COMPILED_CONTRACTS.HederaDeFiGuard.deployedBytecodeSize).toBeGreaterThan(500);
   });
@@ -454,5 +457,45 @@ describe('SEO, GEO/AIO, AEO & Agent Discovery (A2A / MCP / x402)', () => {
       resolution: { approval: { status: string } };
     };
     expect(approveJson.resolution.approval.status).toBe('approved');
+  });
+
+  it('blocks human approval execution while vault circuit breaker is frozen, normalizes Hedera Mirror timestamps, and rejects unknown MCP methods', async () => {
+    // 1. Hedera Mirror Node seconds.nanos -> valid ISO-8601 UTC
+    const iso = normalizeHederaTimestamp('1733324750.123456789');
+    expect(iso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+
+    // 2. MCP unknown method returns JSON-RPC -32601
+    const badMcp = await app.request('http://localhost/api/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 99, method: 'unknown/method' }),
+    });
+    expect(badMcp.status).toBe(400);
+    const badMcpJson = (await badMcp.json()) as { error: { code: number } };
+    expect(badMcpJson.error.code).toBe(-32601);
+
+    // 3. Emergency circuit breaker CANNOT be bypassed by co-signing a queued approval
+    const escRes = await app.request('http://localhost/api/mission/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'human_escalation' }),
+    });
+    const escData = (await escRes.json()) as {
+      mission: { pendingApproval: { id: string; approvalToken: string } };
+    };
+    setLocalVaultPaused(true);
+    const blockedApprove = await app.request(
+      `http://localhost/api/approvals/${escData.mission.pendingApproval.id}/resolve`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          decision: 'approve',
+          approval: escData.mission.pendingApproval,
+        }),
+      }
+    );
+    expect(blockedApprove.status).toBe(400);
+    setLocalVaultPaused(false);
   });
 });

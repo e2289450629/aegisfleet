@@ -133,6 +133,21 @@ let cachedHederaProbe: {
   expiresAt: number;
 } | null = null;
 
+function normalizeHederaTimestamp(raw: string): string {
+  if (!raw) return new Date().toISOString();
+  // Convert Mirror Node epoch format "1733324750.123456789" into valid ISO-8601 UTC
+  if (/^\d+(\.\d+)?$/.test(raw)) {
+    const sec = Number(raw.split('.')[0]);
+    if (Number.isFinite(sec) && sec > 0) {
+      return new Date(sec * 1000).toISOString();
+    }
+  }
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : new Date().toISOString();
+}
+
+export { normalizeHederaTimestamp };
+
 export async function probeHederaTestnet(forceRefresh = false): Promise<{
   chainStatus: ChainStatus;
   hedera: HederaPositionState;
@@ -194,7 +209,7 @@ export async function probeHederaTestnet(forceRefresh = false): Promise<{
             };
             mirrorLogs.push({
               sequenceNumber: msg.sequence_number,
-              consensusTimestamp: msg.consensus_timestamp,
+              consensusTimestamp: normalizeHederaTimestamp(msg.consensus_timestamp),
               topicId: cfg.hedera.hcsTopicId,
               explorerUrl: `${cfg.hedera.explorerBaseUrl}/topic/${cfg.hedera.hcsTopicId}`,
               missionId: decoded.missionId || `hcs-seq-${msg.sequence_number}`,
@@ -224,11 +239,20 @@ export async function probeHederaTestnet(forceRefresh = false): Promise<{
   }
 
   const latencyMs = Date.now() - started;
-  const mergedLogs = [...localHederaState.auditTrail];
-  for (const log of mirrorLogs) {
-    if (!mergedLogs.some((m) => m.sequenceNumber === log.sequenceNumber && m.topicId === log.topicId)) {
-      mergedLogs.push(log);
-    }
+  const maxMirrorSeq = mirrorLogs.reduce((m, l) => Math.max(m, l.sequenceNumber), 0);
+  if (maxMirrorSeq > localHederaState.sequenceCounter) {
+    localHederaState.sequenceCounter = maxMirrorSeq;
+  }
+
+  // Prefer live Mirror Node records when deduplicating by missionId or (topicId, sequenceNumber)
+  const mergedLogs: HcsAuditRecord[] = [...mirrorLogs];
+  for (const localLog of localHederaState.auditTrail) {
+    const dup = mergedLogs.some(
+      (m) =>
+        m.missionId === localLog.missionId ||
+        (m.sequenceNumber === localLog.sequenceNumber && m.topicId === localLog.topicId)
+    );
+    if (!dup) mergedLogs.push(localLog);
   }
   mergedLogs.sort((a, b) => b.sequenceNumber - a.sequenceNumber);
 
@@ -358,12 +382,23 @@ export async function executeHederaDefiAndAudit(params: {
       });
 
       const parsed = JSON.parse(rawResult) as {
-        raw?: { transactionId?: string; status?: string };
+        raw?: {
+          transactionId?: string;
+          status?: string;
+          topicSequenceNumber?: number | string;
+        };
         humanMessage?: string;
       };
       hederaTxId =
         parsed?.raw?.transactionId ||
         (String(rawResult).match(/0\.0\.\d+@[\d.]+/)?.[0] ?? undefined);
+      const receiptSeq = Number(parsed?.raw?.topicSequenceNumber ?? 0);
+      if (Number.isFinite(receiptSeq) && receiptSeq > 0) {
+        sequenceNumber = receiptSeq;
+        if (receiptSeq > localHederaState.sequenceCounter) {
+          localHederaState.sequenceCounter = receiptSeq;
+        }
+      }
       liveOnHcs = true;
     } catch {
       // Keep local audit entry if testnet node temporarily stalls

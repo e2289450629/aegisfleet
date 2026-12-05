@@ -340,15 +340,17 @@ app.post('/api/mcp', async (c) => {
     );
   }
 
-  return c.json({
-    jsonrpc: '2.0',
-    id,
-    result: {
-      protocolVersion: '2025-03-26',
-      capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'aegisfleet-mcp', version: '1.0.0' },
+  return c.json(
+    {
+      jsonrpc: '2.0',
+      id,
+      error: {
+        code: -32601,
+        message: `Unsupported MCP method: ${String(req.method || '(missing)')}`,
+      },
     },
-  });
+    400
+  );
 });
 
 // Well-known A2A Agent Card & x402 Discovery (linked from ENSIP-26)

@@ -345,9 +345,6 @@ export async function resolvePendingApproval(
     throw new Error(`Approval request ${approvalId} was already ${item.status}.`);
   }
 
-  item.resolvedAt = new Date().toISOString();
-  resolvedApprovalIds.add(approvalId);
-
   if (decision === 'approve') {
     approveLocalActionHash(item.actionHash);
     const execResult = await executeOrSimulateTachiGuard({
@@ -357,6 +354,14 @@ export async function resolvePendingApproval(
       strategyMemo: `human-approved:${item.id}`,
       preApprovedByHuman: true,
     });
+    if (!execResult.allowed) {
+      throw new Error(
+        `Co-sign execution blocked by GuardedBTCVault: ${execResult.reason}`
+      );
+    }
+
+    item.resolvedAt = new Date().toISOString();
+    resolvedApprovalIds.add(approvalId);
     item.status = 'approved';
     item.resolutionTxHash = execResult.txHash || item.actionHash;
 
@@ -376,6 +381,8 @@ export async function resolvePendingApproval(
     return { approval: item, hcsRecord: hederaOutcome.hcsRecord };
   }
 
+  item.resolvedAt = new Date().toISOString();
+  resolvedApprovalIds.add(approvalId);
   item.status = 'rejected';
   const hederaOutcome = await executeHederaDefiAndAudit({
     missionId: `human_${item.id}`,

@@ -331,6 +331,37 @@ export async function executeOrSimulateTachiGuard(params: {
       const pubHex = bytesToHex(xOnlyPub);
       const evmAddr = evmAddressFromPubKey(xOnlyPub);
 
+      // If human co-signed on a live deployed Signet contract, ensure approveAction(actionHash) is registered on-chain first
+      if (preApprovedByHuman && !localError) {
+        const approveData = encodeFunctionData({
+          abi: COMPILED_CONTRACTS.GuardedBTCVault.abi,
+          functionName: 'approveAction',
+          args: [actionHash],
+        });
+        const preVtxos = (await client.getAddressVtxos(pubHex)).vtxos ?? [];
+        const preGas = 120_000n;
+        const preFee = maxGasFeeSats({ gasLimit: preGas, gasPrice: MIN_GAS_PRICE });
+        const preSpendable = preVtxos.find((v) => BigInt(v.amount ?? 0) >= preFee);
+        if (preSpendable) {
+          const preNonce = await client.getEvmNonce(pubHex);
+          const preChange = BigInt(preSpendable.amount) - preFee;
+          const approveTx = buildCallTx({
+            inputs: [preSpendable.id],
+            outputs: preChange > 0n ? [{ owner: xOnlyPub, amount: preChange }] : [],
+            pubKey: xOnlyPub,
+            nonce: preNonce,
+            gasLimit: preGas,
+            gasPrice: MIN_GAS_PRICE,
+            to: cfg.tachi.vaultAddress,
+            data: approveData,
+          });
+          const signedApprove = await signEVMTx(approveTx, (digest) =>
+            schnorr.sign(digest, privBytes)
+          );
+          await client.sendEvmTx(signedApprove);
+        }
+      }
+
       // Run real live evmCall against deployed GuardedBTCVault on Signet!
       const sim = await client.evmCall({
         from: evmAddr,

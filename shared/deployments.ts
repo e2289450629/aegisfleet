@@ -44,41 +44,45 @@ export const DEFAULT_ROGUE_UNWHITELISTED_TARGET =
   '0xdead00000000000000000000000000000000beef' as const;
 
 export function getDeploymentConfig(env: Record<string, string | undefined> = process.env): DeploymentConfig {
-  const appBaseUrl = (env.APP_BASE_URL || 'https://aegisfleet.vercel.app').replace(/\/$/, '');
+  const clean = (val: string | undefined, fallback = '') => (val || fallback).trim();
+  const appBaseUrl = clean(env.APP_BASE_URL, 'https://aegisfleet.vercel.app').replace(/\/$/, '');
   return {
     appBaseUrl,
     tachi: {
-      rpcUrl: env.TACHI_RPC_URL || 'https://rpc-signet.tachibtc.com',
+      rpcUrl: clean(env.TACHI_RPC_URL, 'https://rpc-signet.tachibtc.com'),
       explorerBaseUrl: 'https://signet.tachibtcscan.com',
       chainIdHex: '0x54434849',
       chainIdDecimal: 1413695561,
-      vaultAddress: env.TACHI_VAULT_ADDRESS || '',
-      signalTokenAddress: env.TACHI_SIGNAL_TOKEN_ADDRESS || '',
+      vaultAddress: clean(env.TACHI_VAULT_ADDRESS),
+      signalTokenAddress: clean(env.TACHI_SIGNAL_TOKEN_ADDRESS),
       officialCounterAddress: '0x44569176fb95c275d3f7334327f12c9c795fe850',
-      whitelistedHedgeTarget:
-        env.TACHI_HEDGE_TARGET || DEFAULT_WHITELISTED_HEDGE_TARGET,
+      whitelistedHedgeTarget: clean(env.TACHI_HEDGE_TARGET, DEFAULT_WHITELISTED_HEDGE_TARGET),
       rogueAttackTarget: DEFAULT_ROGUE_UNWHITELISTED_TARGET,
     },
     sepolia: {
-      rpcUrl: env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
+      rpcUrl: clean(env.SEPOLIA_RPC_URL, 'https://ethereum-sepolia-rpc.publicnode.com'),
       explorerBaseUrl: 'https://sepolia.etherscan.io',
       chainId: 11155111,
-      universalResolver: (env.ENS_UNIVERSAL_RESOLVER ||
-        '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe') as `0x${string}`,
-      parentDomain: env.ENS_PARENT_NAME || 'aegisfleet.eth',
-      erc8004RegistryAddress: env.ERC8004_REGISTRY_ADDRESS || '',
-      resolverAddress: env.ENS_RESOLVER_ADDRESS || '',
+      universalResolver: clean(
+        env.ENS_UNIVERSAL_RESOLVER,
+        '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe'
+      ) as `0x${string}`,
+      parentDomain: clean(env.ENS_PARENT_NAME, 'aegisfleet.eth'),
+      erc8004RegistryAddress: clean(env.ERC8004_REGISTRY_ADDRESS),
+      resolverAddress: clean(env.ENS_RESOLVER_ADDRESS),
     },
     hedera: {
       network: 'testnet',
-      rpcUrl: env.HEDERA_RPC_URL || 'https://testnet.hashio.io/api',
-      mirrorUrl: env.HEDERA_MIRROR_URL || 'https://testnet.mirrornode.hedera.com',
+      rpcUrl: clean(env.HEDERA_RPC_URL, 'https://testnet.hashio.io/api'),
+      mirrorUrl: clean(env.HEDERA_MIRROR_URL, 'https://testnet.mirrornode.hedera.com'),
       explorerBaseUrl: 'https://hashscan.io/testnet',
       chainId: 296,
-      accountId: env.HEDERA_ACCOUNT_ID || '0.0.11655453',
-      hcsTopicId: env.HEDERA_HCS_TOPIC_ID || '0.0.11738908',
-      guardContractAddress:
-        env.HEDERA_GUARD_CONTRACT_ADDRESS || '0x557489f77d9c274f3504bd9f17bf364df75fe2a2',
+      accountId: clean(env.HEDERA_ACCOUNT_ID, '0.0.11655453'),
+      hcsTopicId: clean(env.HEDERA_HCS_TOPIC_ID, '0.0.11738908'),
+      guardContractAddress: clean(
+        env.HEDERA_GUARD_CONTRACT_ADDRESS,
+        '0x557489f77d9c274f3504bd9f17bf364df75fe2a2'
+      ),
     },
   };
 }

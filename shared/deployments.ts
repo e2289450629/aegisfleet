@@ -68,7 +68,10 @@ export function getDeploymentConfig(env: Record<string, string | undefined> = pr
         '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe'
       ) as `0x${string}`,
       parentDomain: clean(env.ENS_PARENT_NAME, 'aegisfleet.eth'),
-      erc8004RegistryAddress: clean(env.ERC8004_REGISTRY_ADDRESS),
+      erc8004RegistryAddress: clean(
+        env.ERC8004_REGISTRY_ADDRESS,
+        '0x18f6d30429a34efb871f18ccd57af47d7092cd21'
+      ),
       resolverAddress: clean(env.ENS_RESOLVER_ADDRESS),
     },
     hedera: {

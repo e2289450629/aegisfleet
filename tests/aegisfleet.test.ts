@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,30 +14,30 @@ import {
   MAX_GAS_PER_EVM_CALL,
 } from '@tachibtc/tachi-sdk-ts';
 import { encodeFunctionData, keccak256, toHex } from 'viem';
-import { COMPILED_CONTRACTS } from '../shared/generated/contracts.ts';
+import { COMPILED_CONTRACTS } from '../shared/generated/contracts.js';
 import {
   DEFAULT_WHITELISTED_HEDGE_TARGET,
   DEFAULT_ROGUE_UNWHITELISTED_TARGET,
-} from '../shared/deployments.ts';
+} from '../shared/deployments.js';
 import {
   buildX402Challenge,
   signAgentX402Payment,
   verifyX402PaymentHeader,
-} from '../api/lib/x402Signal.ts';
+} from '../api/lib/x402Signal.js';
 import {
   executeOrSimulateTachiGuard,
   setLocalVaultPaused,
   computeGuardedActionHash,
   resetLocalDemoBudget,
-} from '../api/lib/tachiVault.ts';
-import { AegisSpendCapPolicy, normalizeHederaTimestamp } from '../api/lib/hederaAgent.ts';
+} from '../api/lib/tachiVault.js';
+import { AegisSpendCapPolicy, normalizeHederaTimestamp } from '../api/lib/hederaAgent.js';
 import {
   signApprovalToken,
   verifyApprovalToken,
   sanitizePublicError,
   resetRateLimitsForTests,
-} from '../api/lib/security.ts';
-import { app } from '../api/app.ts';
+} from '../api/lib/security.js';
+import { app } from '../api/app.js';
 
 describe('AegisFleet Smart Contracts & Tachi Signet EVM Constraints', () => {
   it('compiles all 4 hardened contracts cleanly under Tachi 1,000,000 gas ceiling', () => {

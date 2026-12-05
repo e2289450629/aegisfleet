@@ -1,5 +1,5 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { app } from './app.ts';
+﻿import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { app } from './app.js';
 
 const MAX_BODY_BYTES = 32_768;
 

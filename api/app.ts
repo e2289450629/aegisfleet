@@ -1,7 +1,7 @@
-import { Hono } from 'hono';
+﻿import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import type { MissionMode, PendingApproval } from '../shared/types.ts';
-import { getDeploymentConfig } from '../shared/deployments.ts';
+import type { MissionMode, PendingApproval } from '../shared/types.js';
+import { getDeploymentConfig } from '../shared/deployments.js';
 import {
   getFleetBootstrap,
   runMultiAgentMission,
@@ -9,15 +9,15 @@ import {
   setVaultCircuitBreaker,
   setAgentEacStatus,
   resetVaultDemoBudget,
-} from './lib/orchestrator.ts';
-import { fetchLiveMarketTelemetry } from './lib/market.ts';
+} from './lib/orchestrator.js';
+import { fetchLiveMarketTelemetry } from './lib/market.js';
 import {
   buildX402Challenge,
   verifyX402PaymentHeader,
   computeRiskSignal,
   signAgentX402Payment,
-} from './lib/x402Signal.ts';
-import { checkRateLimit, sanitizePublicError } from './lib/security.ts';
+} from './lib/x402Signal.js';
+import { checkRateLimit, sanitizePublicError } from './lib/security.js';
 
 export const app = new Hono();
 

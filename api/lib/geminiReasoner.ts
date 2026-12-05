@@ -1,11 +1,11 @@
-import { GoogleGenAI } from '@google/genai';
+﻿import { GoogleGenAI } from '@google/genai';
 import type {
   HederaPositionState,
   MarketTelemetry,
   MissionMode,
   VaultPolicyState,
   X402RiskSignal,
-} from '../../shared/types.ts';
+} from '../../shared/types.js';
 
 export interface AiDecisionResult {
   provider: 'gemini-live' | 'deterministic-risk-model';

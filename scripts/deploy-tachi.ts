@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+﻿import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { schnorr } from '@noble/curves/secp256k1.js';
@@ -15,11 +15,11 @@ import {
   MIN_GAS_PRICE,
 } from '@tachibtc/tachi-sdk-ts';
 import { encodeDeployData, encodeFunctionData, keccak256, toHex } from 'viem';
-import { COMPILED_CONTRACTS } from '../shared/generated/contracts.ts';
+import { COMPILED_CONTRACTS } from '../shared/generated/contracts.js';
 import {
   DEFAULT_WHITELISTED_HEDGE_TARGET,
   DEFAULT_ROGUE_UNWHITELISTED_TARGET,
-} from '../shared/deployments.ts';
+} from '../shared/deployments.js';
 
 function loadEnvLocal() {
   const envPath = path.join(process.cwd(), '.env.local');
@@ -131,7 +131,7 @@ async function main() {
 
   const receipt = await waitForReceipt(client, deployHash);
   const deployedVault = receipt.contract_address || expectedAddr;
-  console.log(`[Tachi] ✅ GuardedBTCVault LIVE at ${deployedVault} (status=${receipt.status}, gas=${receipt.gas_used})`);
+  console.log(`[Tachi] 鉁?GuardedBTCVault LIVE at ${deployedVault} (status=${receipt.status}, gas=${receipt.gas_used})`);
   console.log(`[Tachi] Explorer: https://signet.tachibtcscan.com/tx/${deployHash}`);
 
   // 2. Verify 1 ALLOWED & 1 REJECTED via live evmCall immediately
@@ -173,7 +173,7 @@ async function main() {
     const callHash = await evmTxHash(signedCall);
     await client.sendEvmTx(signedCall);
     const callReceipt = await waitForReceipt(client, callHash);
-    console.log(`[Tachi] ✅ Live compliant rebalance confirmed: tx=${callHash} (status=${callReceipt.status})`);
+    console.log(`[Tachi] 鉁?Live compliant rebalance confirmed: tx=${callHash} (status=${callReceipt.status})`);
   }
 
   console.log('\nAdd to .env.local:');

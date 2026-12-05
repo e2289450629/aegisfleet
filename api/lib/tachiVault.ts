@@ -1,4 +1,4 @@
-import { schnorr } from '@noble/curves/secp256k1.js';
+﻿import { schnorr } from '@noble/curves/secp256k1.js';
 import {
   TachiClient,
   buildCallTx,
@@ -15,12 +15,12 @@ import {
   keccak256,
   encodePacked,
 } from 'viem';
-import type { ChainStatus, VaultPolicyState } from '../../shared/types.ts';
-import { COMPILED_CONTRACTS } from '../../shared/generated/contracts.ts';
+import type { ChainStatus, VaultPolicyState } from '../../shared/types.js';
+import { COMPILED_CONTRACTS } from '../../shared/generated/contracts.js';
 import {
   getDeploymentConfig,
   DEFAULT_WHITELISTED_HEDGE_TARGET,
-} from '../../shared/deployments.ts';
+} from '../../shared/deployments.js';
 
 // Local mirror state updated alongside live Tachi Signet transactions
 const localVaultState = {
@@ -236,8 +236,8 @@ export async function probeTachiSignetVault(forceRefresh = false): Promise<{
     online,
     latencyMs,
     blockOrNodeInfo: online
-      ? `Validators: ${validatorCount}${blockHeight ? ` · Height #${blockHeight}` : ''}${
-          counterValue !== null ? ` · Signet EVM live (counter=${counterValue})` : ''
+      ? `Validators: ${validatorCount}${blockHeight ? ` 路 Height #${blockHeight}` : ''}${
+          counterValue !== null ? ` 路 Signet EVM live (counter=${counterValue})` : ''
         }`
       : 'Tachi Signet RPC unreachable',
     liveContractAddress: effectiveVaultAddress,

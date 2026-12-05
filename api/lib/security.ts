@@ -1,5 +1,5 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { PendingApproval } from '../../shared/types.ts';
+﻿import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import type { PendingApproval } from '../../shared/types.js';
 
 /**
  * Isolated HMAC secret for x402 payment envelopes and stateless serverless approval tokens.

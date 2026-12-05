@@ -1,4 +1,4 @@
-import { Client, AccountId, PrivateKey } from '@hiero-ledger/sdk';
+﻿import { Client, AccountId, PrivateKey } from '@hiero-ledger/sdk';
 import {
   HederaAgentAPI,
   ToolDiscovery,
@@ -21,8 +21,8 @@ import type {
   HcsAuditRecord,
   HederaPositionState,
   MissionMode,
-} from '../../shared/types.ts';
-import { getDeploymentConfig } from '../../shared/deployments.ts';
+} from '../../shared/types.js';
+import { getDeploymentConfig } from '../../shared/deployments.js';
 
 function extractNumericHbar(amt: unknown): number {
   if (amt == null) return 0;
@@ -170,7 +170,7 @@ export async function probeHederaTestnet(forceRefresh = false): Promise<{
     });
     online = netRes.ok;
     if (online) {
-      nodeInfo = 'Mirror Node v1 live · Chain ID 296';
+      nodeInfo = 'Mirror Node v1 live 路 Chain ID 296';
     }
 
     if (online && cfg.hedera.accountId) {

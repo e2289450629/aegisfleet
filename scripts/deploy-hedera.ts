@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { Client, AccountId, PrivateKey } from '@hiero-ledger/sdk';
 import { HederaAgentAPI, ToolDiscovery, AgentMode } from '@hashgraph/hedera-agent-kit';
@@ -12,8 +12,8 @@ import {
 import { RejectToolPolicy } from '@hashgraph/hedera-agent-kit/policies';
 import { createPublicClient, createWalletClient, http, defineChain } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { COMPILED_CONTRACTS } from '../shared/generated/contracts.ts';
-import { getDeploymentConfig } from '../shared/deployments.ts';
+import { COMPILED_CONTRACTS } from '../shared/generated/contracts.js';
+import { getDeploymentConfig } from '../shared/deployments.js';
 
 function loadEnvLocal() {
   const envPath = path.join(process.cwd(), '.env.local');
@@ -89,7 +89,7 @@ async function main() {
     if (!topicId) {
       throw new Error(`Could not parse created topicId from: ${topicResRaw}`);
     }
-    console.log(`[Hedera] ✅ HCS Topic LIVE: ${topicId} -> https://hashscan.io/testnet/topic/${topicId}`);
+    console.log(`[Hedera] 鉁?HCS Topic LIVE: ${topicId} -> https://hashscan.io/testnet/topic/${topicId}`);
   }
 
   // 2. Submit Genesis HCS-14 Agent Fleet Registration Message
@@ -109,7 +109,7 @@ async function main() {
     message: genesisPayload,
     transactionMemo: 'AegisFleet HCS-14 Genesis',
   });
-  console.log('[Hedera Agent Kit] ✅ Genesis HCS message committed:', msgRes);
+  console.log('[Hedera Agent Kit] 鉁?Genesis HCS message committed:', msgRes);
 
   // 3. Deploy HederaDeFiGuard.sol on Hedera Testnet EVM (Chain ID 296)
   const hexKey = (rawKey.startsWith('0x') ? rawKey : `0x${rawKey}`) as `0x${string}`;
@@ -140,7 +140,7 @@ async function main() {
   });
   const deployReceipt = await publicClient.waitForTransactionReceipt({ hash: deployHash });
   const guardAddr = deployReceipt.contractAddress!;
-  console.log(`[Hedera EVM] ✅ HederaDeFiGuard LIVE at ${guardAddr} (tx=${deployHash})`);
+  console.log(`[Hedera EVM] 鉁?HederaDeFiGuard LIVE at ${guardAddr} (tx=${deployHash})`);
 
   console.log('\nAdd to .env.local:');
   console.log(`HEDERA_HCS_TOPIC_ID=${topicId}`);

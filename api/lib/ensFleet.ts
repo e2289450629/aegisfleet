@@ -1,8 +1,8 @@
-import { createPublicClient, http } from 'viem';
+﻿import { createPublicClient, http } from 'viem';
 import { sepolia } from 'viem/chains';
-import type { AgentEnsProfile, ChainStatus } from '../../shared/types.ts';
-import { getDeploymentConfig } from '../../shared/deployments.ts';
-import { COMPILED_CONTRACTS } from '../../shared/generated/contracts.ts';
+import type { AgentEnsProfile, ChainStatus } from '../../shared/types.js';
+import { getDeploymentConfig } from '../../shared/deployments.js';
+import { COMPILED_CONTRACTS } from '../../shared/generated/contracts.js';
 
 // Runtime EAC pruning state for interactive operator demonstrations (synced with Sepolia when deployed)
 const eacOverrides = new Map<number, { active: boolean; roleMask: number }>();
@@ -273,7 +273,7 @@ export async function probeSepoliaAndResolveFleet(forceRefresh = false): Promise
     online,
     latencyMs,
     blockOrNodeInfo: online
-      ? `Block #${blockNumber.toString()} · UniversalResolver V2 ${resolverBytecodePresent ? 'verified' : 'checked'}`
+      ? `Block #${blockNumber.toString()} 路 UniversalResolver V2 ${resolverBytecodePresent ? 'verified' : 'checked'}`
       : 'Sepolia RPC unreachable',
     liveContractAddress: hasLiveRegistry ? registryAddr : cfg.sepolia.universalResolver,
     mode: hasLiveRegistry ? 'live-onchain' : 'live-rpc-simulated',

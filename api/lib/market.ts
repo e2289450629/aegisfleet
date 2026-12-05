@@ -1,4 +1,4 @@
-import type { MarketTelemetry } from '../../shared/types.ts';
+﻿import type { MarketTelemetry } from '../../shared/types.js';
 
 let cachedTelemetry: { data: MarketTelemetry; expiresAt: number } | null = null;
 
@@ -129,12 +129,12 @@ export async function fetchLiveMarketTelemetry(): Promise<MarketTelemetry> {
       ? rawHeadlines
       : [
           {
-            title: `BTC 24h spot ${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}% at $${Math.round(btcUsd).toLocaleString()} · Sentinel monitoring Signet vault collateral ratio`,
+            title: `BTC 24h spot ${btcChange >= 0 ? '+' : ''}${btcChange.toFixed(2)}% at $${Math.round(btcUsd).toLocaleString()} 路 Sentinel monitoring Signet vault collateral ratio`,
             source: source,
             impact: btcChange < -2 ? ('caution' as const) : ('neutral' as const),
           },
           {
-            title: `HBAR trading at $${hbarUsd.toFixed(4)} (${hbarChange >= 0 ? '+' : ''}${hbarChange.toFixed(2)}%) · Hedera DeFi health factor telemetry active`,
+            title: `HBAR trading at $${hbarUsd.toFixed(4)} (${hbarChange >= 0 ? '+' : ''}${hbarChange.toFixed(2)}%) 路 Hedera DeFi health factor telemetry active`,
             source: source,
             impact: 'neutral' as const,
           },

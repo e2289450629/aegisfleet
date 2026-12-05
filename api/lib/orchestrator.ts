@@ -1,30 +1,30 @@
-import { randomBytes } from 'node:crypto';
+﻿import { randomBytes } from 'node:crypto';
 import type {
   FleetBootstrapResponse,
   MissionMode,
   MissionRun,
   PendingApproval,
   TraceStep,
-} from '../../shared/types.ts';
-import { getDeploymentConfig } from '../../shared/deployments.ts';
-import { fetchLiveMarketTelemetry } from './market.ts';
-import { probeSepoliaAndResolveFleet, toggleAgentEacRole } from './ensFleet.ts';
+} from '../../shared/types.js';
+import { getDeploymentConfig } from '../../shared/deployments.js';
+import { fetchLiveMarketTelemetry } from './market.js';
+import { probeSepoliaAndResolveFleet, toggleAgentEacRole } from './ensFleet.js';
 import {
   probeTachiSignetVault,
   executeOrSimulateTachiGuard,
   setLocalVaultPaused,
   approveLocalActionHash,
   resetLocalDemoBudget,
-} from './tachiVault.ts';
-import { signApprovalToken, verifyApprovalToken } from './security.ts';
-import { probeHederaTestnet, executeHederaDefiAndAudit } from './hederaAgent.ts';
+} from './tachiVault.js';
+import { signApprovalToken, verifyApprovalToken } from './security.js';
+import { probeHederaTestnet, executeHederaDefiAndAudit } from './hederaAgent.js';
 import {
   buildX402Challenge,
   signAgentX402Payment,
   verifyX402PaymentHeader,
   computeRiskSignal,
-} from './x402Signal.ts';
-import { runTreasuryReasoner } from './geminiReasoner.ts';
+} from './x402Signal.js';
+import { runTreasuryReasoner } from './geminiReasoner.js';
 
 const pendingApprovalsStore: PendingApproval[] = [];
 const resolvedApprovalIds = new Set<string>();

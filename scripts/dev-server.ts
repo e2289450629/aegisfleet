@@ -1,7 +1,7 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { app } from '../api/app.ts';
+import { app } from '../api/app.js';
 
 function loadEnvLocal() {
   const envPath = path.join(process.cwd(), '.env.local');

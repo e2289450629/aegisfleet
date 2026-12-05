@@ -1,10 +1,10 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { createPublicClient, createWalletClient, http, formatEther } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { sepolia } from 'viem/chains';
-import { COMPILED_CONTRACTS } from '../shared/generated/contracts.ts';
-import { getDeploymentConfig } from '../shared/deployments.ts';
+import { COMPILED_CONTRACTS } from '../shared/generated/contracts.js';
+import { getDeploymentConfig } from '../shared/deployments.js';
 
 function loadEnvLocal() {
   const envPath = path.join(process.cwd(), '.env.local');
@@ -56,7 +56,7 @@ async function main() {
   });
   const deployReceipt = await publicClient.waitForTransactionReceipt({ hash: deployHash });
   const registryAddress = deployReceipt.contractAddress!;
-  console.log(`[Sepolia] ✅ ERC8004AgentRegistry deployed at ${registryAddress} (tx=${deployHash})`);
+  console.log(`[Sepolia] 鉁?ERC8004AgentRegistry deployed at ${registryAddress} (tx=${deployHash})`);
 
   // 2. Register 3 Fleet Agents with ENSv2 subnames, HCS-14 UAIDs & EAC role bitmasks
   const fleetAgents = [
@@ -89,7 +89,7 @@ async function main() {
       args: [account.address, ag.ensName, ag.hcs14Uaid, ag.mcpEndpoint, ag.roleMask],
     });
     await publicClient.waitForTransactionReceipt({ hash });
-    console.log(`[Sepolia] ✅ Registered Agent #${i + 1}: ${ag.ensName} (tx=${hash})`);
+    console.log(`[Sepolia] 鉁?Registered Agent #${i + 1}: ${ag.ensName} (tx=${hash})`);
   }
 
   console.log('\nAdd to .env.local:');

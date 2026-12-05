@@ -1,8 +1,8 @@
-import { randomBytes } from 'node:crypto';
+﻿import { randomBytes } from 'node:crypto';
 import { keccak256, toHex } from 'viem';
-import type { MarketTelemetry, MissionMode, X402RiskSignal } from '../../shared/types.ts';
-import { getDeploymentConfig } from '../../shared/deployments.ts';
-import { checkAndConsumeNonce, hmacHex, safeCompareHex } from './security.ts';
+import type { MarketTelemetry, MissionMode, X402RiskSignal } from '../../shared/types.js';
+import { getDeploymentConfig } from '../../shared/deployments.js';
+import { checkAndConsumeNonce, hmacHex, safeCompareHex } from './security.js';
 
 export interface X402PaymentChallenge {
   x402Version: 2;

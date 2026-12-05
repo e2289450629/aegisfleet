@@ -50,6 +50,16 @@ sentinel.aegisfleet.eth ──▶ HTTP 402 → Pay → 200 ──▶ oracle.aegi
 
 ---
 
+## Live Deployment & On-Chain Verification
+
+- **Live Demo (Public Vercel)**: https://aegisfleet.vercel.app
+- **Hedera Testnet HCS Audit Topic**: [`0.0.11738908`](https://hashscan.io/testnet/topic/0.0.11738908)
+- **Hedera Testnet `HederaDeFiGuard.sol`**: [`0x557489f77d9c274f3504bd9f17bf364df75fe2a2`](https://hashscan.io/testnet/contract/0x557489f77d9c274f3504bd9f17bf364df75fe2a2)
+- **Sepolia ENSv2 `UniversalResolver` V2**: [`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`](https://sepolia.etherscan.io/address/0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe)
+- **Tachi Bitcoin Signet EVM RPC**: `https://rpc-signet.tachibtc.com` (Chain ID `0x54434849`)
+
+---
+
 ## Local Setup & Verification
 
 ```bash

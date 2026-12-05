@@ -82,10 +82,12 @@ async function main() {
     });
     console.log('[Hedera Agent Kit] Topic response:', topicResRaw);
     const parsed = JSON.parse(topicResRaw);
+    const tidObj = parsed?.raw?.topicId;
     topicId =
-      parsed?.raw?.topicId?.toString?.() ||
-      parsed?.topicId ||
-      (String(topicResRaw).match(/0\.0\.\d+/)?.[0] ?? '');
+      (tidObj && typeof tidObj === 'object' && tidObj.num?.low != null
+        ? `${tidObj.shard?.low ?? 0}.${tidObj.realm?.low ?? 0}.${tidObj.num.low}`
+        : '') ||
+      (String(parsed?.humanMessage || topicResRaw).match(/0\.0\.\d+/)?.[0] ?? '');
     if (!topicId) {
       throw new Error(`Could not parse created topicId from: ${topicResRaw}`);
     }

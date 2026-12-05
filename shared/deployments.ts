@@ -75,9 +75,10 @@ export function getDeploymentConfig(env: Record<string, string | undefined> = pr
       mirrorUrl: env.HEDERA_MIRROR_URL || 'https://testnet.mirrornode.hedera.com',
       explorerBaseUrl: 'https://hashscan.io/testnet',
       chainId: 296,
-      accountId: env.HEDERA_ACCOUNT_ID || '',
-      hcsTopicId: env.HEDERA_HCS_TOPIC_ID || '',
-      guardContractAddress: env.HEDERA_GUARD_CONTRACT_ADDRESS || '',
+      accountId: env.HEDERA_ACCOUNT_ID || '0.0.11655453',
+      hcsTopicId: env.HEDERA_HCS_TOPIC_ID || '0.0.11738908',
+      guardContractAddress:
+        env.HEDERA_GUARD_CONTRACT_ADDRESS || '0x557489f77d9c274f3504bd9f17bf364df75fe2a2',
     },
   };
 }

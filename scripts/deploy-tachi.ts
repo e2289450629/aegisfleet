@@ -134,6 +134,42 @@ async function main() {
   console.log(`[Tachi] [OK] GuardedBTCVault LIVE at ${deployedVault} (status=${receipt.status}, gas=${receipt.gas_used})`);
   console.log(`[Tachi] Explorer: https://signet.tachibtcscan.com/tx/${deployHash}`);
 
+  // 1b. Deploy TachiSignalToken (aSIG ERC-20) for x402 paid BTC risk signal settlement
+  let deployedSignalToken = '';
+  const tokenVtxos = (await client.getAddressVtxos(pubHex)).vtxos ?? [];
+  if (tokenVtxos.length > 0 && BigInt(tokenVtxos[0].amount) >= 700n) {
+    const tokenArtifact = COMPILED_CONTRACTS.TachiSignalToken;
+    const tokenInit = encodeDeployData({
+      abi: tokenArtifact.abi,
+      bytecode: tokenArtifact.bytecode,
+      args: [1_000_000_000_000n], // 1,000,000 aSIG (6 decimals)
+    });
+    const tokenGasLimit = 560_000n;
+    const tokenNonce = await client.getEvmNonce(pubHex);
+    const tokenFee = maxGasFeeSats({ gasLimit: tokenGasLimit, gasPrice: MIN_GAS_PRICE });
+    const tokenChange = BigInt(tokenVtxos[0].amount) - tokenFee;
+    if (tokenChange >= 0n) {
+      const tokenTx = buildDeployTx({
+        inputs: [tokenVtxos[0].id],
+        outputs: tokenChange > 0n ? [{ owner: xOnlyPub, amount: tokenChange }] : [],
+        pubKey: xOnlyPub,
+        nonce: tokenNonce,
+        gasLimit: tokenGasLimit,
+        gasPrice: MIN_GAS_PRICE,
+        initCode: tokenInit,
+      });
+      const signedToken = await signEVMTx(tokenTx, signer);
+      const tokenHash = await evmTxHash(signedToken);
+      const expectedTokenAddr = contractAddress(evmAddr, tokenNonce);
+      await client.sendEvmTx(signedToken);
+      const tokenReceipt = await waitForReceipt(client, tokenHash);
+      deployedSignalToken = tokenReceipt.contract_address || expectedTokenAddr;
+      console.log(
+        `[Tachi] [OK] TachiSignalToken (aSIG) LIVE at ${deployedSignalToken} (tx=${tokenHash}, gas=${tokenReceipt.gas_used})`
+      );
+    }
+  }
+
   // 2. Verify 1 ALLOWED & 1 REJECTED via live evmCall immediately
   const receiptProof = keccak256(toHex('aegisfleet-genesis-x402-proof'));
   const allowedCall = encodeFunctionData({
@@ -178,6 +214,9 @@ async function main() {
 
   console.log('\nAdd to .env.local:');
   console.log(`TACHI_VAULT_ADDRESS=${deployedVault}`);
+  if (deployedSignalToken) {
+    console.log(`TACHI_SIGNAL_TOKEN_ADDRESS=${deployedSignalToken}`);
+  }
 }
 
 main().catch((err) => {

@@ -29,24 +29,24 @@ sentinel.aegisfleet.eth ──▶ HTTP 402 → Pay → 200 ──▶ oracle.aegi
 ### Three-Track Technical Highlights
 
 1. **Tachi Bitcoin Signet EVM (`0x54434849`)**
-   - `contracts/GuardedBTCVault.sol` compiles under **790k gas** (safely within Tachi's 1,000,000 gas per-tx cap).
-   - Enforces hard single-tx caps (`ExceedsSingleTxLimit`), 24-hour rolling spend budgets (`ExceedsDailyLimit`), destination allowlists (`TargetNotWhitelisted`), human-in-the-loop co-sign thresholds (`RequiresHumanApproval`), x402 signal receipt linkage (`MissingX402SignalProof`), and an emergency circuit breaker (`VaultIsPaused`).
+   - `contracts/GuardedBTCVault.sol` compiles at **831.8k gas** (safely within Tachi's 1,000,000 gas per-tx cap).
+   - Enforces hard single-tx caps (`ExceedsSingleTxLimit`), 24-hour rolling spend budgets (`ExceedsDailyLimit`), destination allowlists (`TargetNotWhitelisted`), human-in-the-loop co-sign thresholds (`RequiresHumanApproval`), x402 signal receipt linkage (`MissingX402SignalProof` + `SignalReceiptAlreadyUsed`), and an emergency circuit breaker (`VaultIsPaused`).
    - Uses `@tachibtc/tachi-sdk-ts` + `@noble/curves/secp256k1` BIP-340 Schnorr EVM signing (`buildDeployTx`, `buildCallTx`, `signEVMTx`, `sendEvmTx`, `evmCall`).
-   - Exposes a genuine HTTP `402 Payment Required` endpoint (`GET /api/x402/btc-risk-signal`) returning `PAYMENT-REQUIRED` headers until settled.
+   - Exposes a genuine HTTP `402 Payment Required` endpoint (`GET /api/x402/btc-risk-signal`) returning `PAYMENT-REQUIRED` headers until settled via real Hedera `0.01 HBAR` micro-payment + EIP-712 signature.
 
 2. **ENSv2 on Ethereum Sepolia**
    - `contracts/ERC8004AgentRegistry.sol` + Sepolia `UniversalResolver` V2 (`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`).
-   - Resolves three specialized subnames (`sentinel`, `oracle`, `executor`) implementing:
-     - **ENSIP-25**: Bidirectional `agent-registration[<registry>][<agentId>] = "1"` verification
+   - Resolves three specialized subnames (`sentinel`, `oracle`, `executor`) live on-chain with zero-cache lookup inspector implementing:
+     - **ENSIP-25**: Strict bidirectional `agent-registration[<registry>][<agentId>] = "1"` <-> Registry `ensName` verification
      - **ENSIP-26**: Live capability context + clickable MCP (`/api/mcp`) and A2A (`/.well-known/agent.json`) URLs
-     - **ENSIP-28**: Multi-chain controlled account mappings (Sepolia, Hedera Testnet, Tachi Signet)
+     - **ENSIP-28**: Live on-chain multi-chain controlled account mappings (Sepolia, Hedera Testnet, Tachi Signet)
      - **ENSIP-31**: Payment settlement asset & chain preferences
-     - **Enhanced Access Control (EAC)**: Role bitmasks allowing live pruning of compromised agents
+     - **Enhanced Access Control (EAC)**: On-chain `ERC8004AgentRegistry.updateAgentRole` transactions allowing live pruning/restoring of compromised agents
 
 3. **Hedera Smartest DeFi Agent (`Chain ID 296`)**
-   - Powered by `@hashgraph/hedera-agent-kit` v4.2 + `@hiero-ledger/sdk`, using `coreConsensusPlugin`, `coreAccountPlugin`, `RejectToolPolicy`, `MaxRecipientsPolicy`, and a custom **`AegisSpendCapPolicy extends AbstractPolicy`**.
-   - Pairs with `contracts/HederaDeFiGuard.sol` on Hedera Testnet EVM (`https://testnet.hashio.io/api`).
-   - Commits every compliant hedge, human escalation, and intercepted rogue attack to an immutable **Hedera Consensus Service (HCS)** topic verifiable on **HashScan**, tagged with **HCS-14** Universal Agent IDs (`uaid:aid:...`).
+   - Powered by `@hashgraph/hedera-agent-kit` v4.2 + `@hiero-ledger/sdk`, using `coreConsensusPlugin`, `coreAccountPlugin`, `RejectToolPolicy`, `MaxRecipientsPolicy`, and a custom **`AegisSpendCapPolicy extends AbstractPolicy`** actively triggered at runtime.
+   - Executes live on-chain transactions on `contracts/HederaDeFiGuard.sol` (`executeDefensiveHedge`, `approveProposal`, `setPaused`) on Hedera Testnet EVM (`https://testnet.hashio.io/api`) with live CoinDesk & Decrypt RSS risk telemetry and an interactive natural-language / Prompt-Injection Sandbox.
+   - Commits every compliant hedge, EIP-712 wallet-signed human co-sign, and intercepted rogue attack to an immutable **Hedera Consensus Service (HCS)** topic verifiable on **HashScan**, tagged with **HCS-14** Universal Agent IDs (`uaid:aid:...`).
 
 ---
 

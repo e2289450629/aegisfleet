@@ -18,6 +18,7 @@ import {
   getAvailableWallets,
   initWalletDiscovery,
   requestWithTimeout,
+  signOperatorCoSignTypedData,
   type DetectedWallet,
 } from './lib/wallet';
 import { INITIAL_BOOTSTRAP } from './lib/initialState';
@@ -162,11 +163,11 @@ export const App: React.FC = () => {
     setConnectedWallet(null);
   };
 
-  const handleRunMission = async (mode: MissionMode) => {
+  const handleRunMission = async (mode: MissionMode, customPrompt?: string) => {
     setRunningMode(mode);
     setErrorBanner(null);
     try {
-      const res = await runMission(mode);
+      const res = await runMission(mode, customPrompt);
       setMission(res.mission);
       setData(res.bootstrap);
       setActiveTab('recorder');
@@ -182,7 +183,22 @@ export const App: React.FC = () => {
     setErrorBanner(null);
     try {
       const snapshot = data.pendingApprovals.find((p) => p.id === id);
-      const res = await resolveApproval(id, decision, snapshot);
+      let operatorAuth:
+        | { walletAddress: `0x${string}`; signature: `0x${string}`; chainId: number }
+        | undefined;
+      if (connectedWallet && connectedAddress && snapshot) {
+        operatorAuth = await signOperatorCoSignTypedData({
+          wallet: connectedWallet,
+          address: connectedAddress,
+          chainIdHex: connectedChainHex,
+          approvalId: snapshot.id,
+          actionHash: snapshot.actionHash,
+          decision,
+          amountSats: snapshot.amountSats,
+          amountHbar: snapshot.amountHbar,
+        });
+      }
+      const res = await resolveApproval(id, decision, snapshot, operatorAuth);
       setData(res.bootstrap);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to resolve approval.');
@@ -297,6 +313,7 @@ export const App: React.FC = () => {
               vault={data.vault}
               hedera={data.hedera}
               approvals={data.pendingApprovals}
+              connectedAddress={connectedAddress}
               pauseBusy={pauseBusy}
               resolvingApprovalId={resolvingApprovalId}
               onTogglePause={handleTogglePause}

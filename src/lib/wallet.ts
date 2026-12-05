@@ -277,3 +277,65 @@ export function chainLabelFromHex(chainIdHex: string): string {
   if (normalized === '0x2105') return 'Base';
   return `Chain ${parseInt(normalized, 16) || normalized}`;
 }
+
+/**
+ * Signs a zero-gas EIP-712 operator co-sign authorization directly with the connected EIP-6963 wallet.
+ */
+export async function signOperatorCoSignTypedData(params: {
+  wallet: DetectedWallet;
+  address: string;
+  chainIdHex: string;
+  approvalId: string;
+  actionHash: string;
+  decision: 'approve' | 'reject';
+  amountSats: number;
+  amountHbar: number;
+}): Promise<{ walletAddress: `0x${string}`; signature: `0x${string}`; chainId: number }> {
+  const parsedChainId = Number.parseInt(params.chainIdHex, 16);
+  const chainId = Number.isFinite(parsedChainId) && parsedChainId > 0 ? parsedChainId : 11155111;
+
+  const typedData = {
+    types: {
+      EIP712Domain: [
+        { name: 'name', type: 'string' },
+        { name: 'version', type: 'string' },
+        { name: 'chainId', type: 'uint256' },
+      ],
+      AegisOperatorCoSign: [
+        { name: 'approvalId', type: 'string' },
+        { name: 'actionHash', type: 'bytes32' },
+        { name: 'decision', type: 'string' },
+        { name: 'amountSats', type: 'uint256' },
+        { name: 'amountHbar', type: 'uint256' },
+      ],
+    },
+    primaryType: 'AegisOperatorCoSign',
+    domain: {
+      name: 'AegisFleet Operator Co-Sign',
+      version: '1',
+      chainId,
+    },
+    message: {
+      approvalId: params.approvalId,
+      actionHash: params.actionHash,
+      decision: params.decision,
+      amountSats: String(params.amountSats),
+      amountHbar: String(params.amountHbar),
+    },
+  };
+
+  const signature = (await requestWithTimeout(
+    params.wallet.provider.request({
+      method: 'eth_signTypedData_v4',
+      params: [params.address, JSON.stringify(typedData)],
+    }),
+    25000,
+    'Wallet EIP-712 co-sign popup timed out or was dismissed.'
+  )) as `0x${string}`;
+
+  return {
+    walletAddress: params.address as `0x${string}`,
+    signature,
+    chainId,
+  };
+}

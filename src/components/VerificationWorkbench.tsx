@@ -12,15 +12,17 @@ import {
   ShieldCheck,
   ChevronLeft,
   ChevronRight,
+  Search,
 } from 'lucide-react';
 import type {
   AgentEnsProfile,
+  EnsLiveLookupResult,
   HcsAuditRecord,
   HederaPositionState,
   MissionRun,
   VaultPolicyState,
 } from '../../shared/types';
-import { testX402Roundtrip } from '../lib/api';
+import { lookupEnsLive, testX402Roundtrip } from '../lib/api';
 
 export type WorkbenchTab = 'recorder' | 'ens' | 'tachi';
 
@@ -110,9 +112,32 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
   const [x402Result, setX402Result] = useState<{
     step1_challengeStatus: number;
     step2_paymentHeaderPreview: string;
+    step2_settlementTxId?: string | null;
+    step2_explorerUrl?: string | null;
     step3_unlockedStatus: number;
     step3_signal: Record<string, unknown>;
   } | null>(null);
+
+  const [lookupInput, setLookupInput] = useState('sentinel.aegisfleet.eth');
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupResult, setLookupResult] = useState<EnsLiveLookupResult | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  const handleRunEnsLookup = async (overrideName?: string) => {
+    const query = (overrideName ?? lookupInput).trim();
+    if (!query) return;
+    if (overrideName) setLookupInput(overrideName);
+    setLookupLoading(true);
+    setLookupError(null);
+    try {
+      const res = await lookupEnsLive(query);
+      setLookupResult(res);
+    } catch (err) {
+      setLookupError(err instanceof Error ? err.message : 'Lookup failed');
+    } finally {
+      setLookupLoading(false);
+    }
+  };
 
   const handleRunX402Test = async () => {
     setX402Testing(true);
@@ -121,6 +146,8 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
       setX402Result({
         step1_challengeStatus: res.step1_challengeStatus,
         step2_paymentHeaderPreview: res.step2_paymentHeaderPreview,
+        step2_settlementTxId: res.step2_settlementTxId,
+        step2_explorerUrl: res.step2_explorerUrl,
         step3_unlockedStatus: res.step3_unlockedStatus,
         step3_signal: res.step3_signal as Record<string, unknown>,
       });
@@ -349,9 +376,13 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
                         </span>
                       </div>
                       <p className="hcs-summary">{log.aiSummary}</p>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: 'var(--ink-pewter)' }} className="mono">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', color: 'var(--ink-pewter)', flexWrap: 'wrap', gap: 6 }} className="mono">
                         <span>UAID: {log.hcs14Uaid}</span>
-                        <span>x402: {log.x402ReceiptHash.slice(0, 16)}...</span>
+                        <span>
+                          {log.hederaEvmTxHash ? `EVM: ${log.hederaEvmTxHash.slice(0, 14)}... · ` : ''}
+                          {log.operatorWallet ? `Co-Sign: ${log.operatorWallet.slice(0, 10)}... · ` : ''}
+                          x402: {log.x402ReceiptHash.slice(0, 16)}...
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -394,6 +425,21 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
                           {ag.active ? 'EAC Active' : 'EAC Pruned'}
                         </span>
                         <span className="badge neutral mono">Mask 0x{ag.roleMask.toString(16)}</span>
+                        {ag.ensip25.verifiedBidirectional && (
+                          <span className="badge cleared">ENSIP-25 2-Way Verified</span>
+                        )}
+                        {ag.eacTxHash && (
+                          <a
+                            href={`https://sepolia.etherscan.io/tx/${ag.eacTxHash}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="explorer-link mono"
+                            style={{ fontSize: '0.72rem' }}
+                          >
+                            <span>EAC Tx</span>
+                            <ExternalLink size={11} />
+                          </a>
+                        )}
                       </div>
                       <div className="ens-role-sub">
                         {ag.displayName} · {ag.ensip26.agentContext}
@@ -448,19 +494,69 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
               ))}
             </div>
 
-            <div className="tab-bottom-ledger">
-              <div className="tab-bottom-cell">
-                <span className="policy-rule-k">Canonical UniversalResolver V2</span>
-                <span className="mono" style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-obsidian)' }}>
-                  0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe
+            <div className="ens-lookup-box">
+              <div className="section-head" style={{ marginBottom: 6 }}>
+                <span className="section-label">
+                  Live Sepolia UniversalResolver V2 Inspector (Zero-Cache On-Chain Query)
+                </span>
+                <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--ink-pewter)' }}>
+                  0xeEeEEE...144EeEe
                 </span>
               </div>
-              <div className="tab-bottom-cell">
-                <span className="policy-rule-k">ERC-1155 Subregistry &amp; EAC Control</span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--ink-graphite)' }}>
-                  Revoking <code>executor</code> immediately halts Stage 1 mission execution before any vault call.
-                </span>
+              <form
+                className="ens-lookup-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleRunEnsLookup();
+                }}
+              >
+                <input
+                  type="text"
+                  className="directive-input mono"
+                  style={{ height: 32, padding: '0 10px', border: '1px solid var(--ledger-line)', borderRadius: 6, background: 'var(--vault-card)' }}
+                  value={lookupInput}
+                  onChange={(e) => setLookupInput(e.target.value)}
+                  placeholder="sentinel.aegisfleet.eth"
+                  aria-label="Sepolia ENSv2 domain to resolve live"
+                />
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  style={{ height: 32, padding: '0 12px', fontSize: '0.78rem' }}
+                  disabled={lookupLoading}
+                >
+                  <Search size={13} />
+                  <span>{lookupLoading ? 'Resolving...' : 'Resolve Live'}</span>
+                </button>
+              </form>
+              <div className="ens-lookup-presets">
+                {['sentinel.aegisfleet.eth', 'oracle.aegisfleet.eth', 'executor.aegisfleet.eth', 'aegisfleet.eth'].map(
+                  (presetName) => (
+                    <button
+                      key={presetName}
+                      type="button"
+                      className="directive-chip cleared mono"
+                      onClick={() => handleRunEnsLookup(presetName)}
+                    >
+                      {presetName}
+                    </button>
+                  )
+                )}
               </div>
+              {lookupError && (
+                <div style={{ fontSize: '0.76rem', color: 'var(--crimson-seal-ink)', marginTop: 6 }}>
+                  {lookupError}
+                </div>
+              )}
+              {lookupResult && (
+                <pre className="code-well mono" style={{ marginTop: 8, maxHeight: 132, overflowY: 'auto' }}>
+                  {`Name:     ${lookupResult.name} (${lookupResult.liveOnChain ? 'LIVE ON-CHAIN' : 'NO RECORD'})
+Address:  ${lookupResult.address || 'Not set'}
+${Object.entries(lookupResult.records)
+  .map(([k, v]) => `${k} = ${v}`)
+  .join('\n') || 'No ENSIP text records found.'}`}
+                </pre>
+              )}
             </div>
           </>
         )}
@@ -542,7 +638,7 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
               <div className="section-head">
                 <span className="section-label">Deterministic GuardedBTCVault.sol Revert Rules</span>
                 <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--ink-pewter)' }}>
-                  Compiled ~785k gas
+                  Compiled 831.8k gas
                 </span>
               </div>
               <div className="ens-record-grid">
@@ -604,7 +700,7 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
               <pre className="code-well mono" style={{ flex: 1 }}>
                 {x402Result
                   ? `1. GET /api/x402/btc-risk-signal (unpaid)  -> HTTP ${x402Result.step1_challengeStatus} Payment Required
-2. X-PAYMENT signed proof                  -> ${x402Result.step2_paymentHeaderPreview}
+2. X-PAYMENT (EIP-712 + On-Chain Proof)    -> ${x402Result.step2_settlementTxId || x402Result.step2_paymentHeaderPreview}
 3. GET /api/x402/btc-risk-signal (settled) -> HTTP ${x402Result.step3_unlockedStatus} OK
    signalId:  ${String(x402Result.step3_signal.signalId || '')}
    riskScore: ${String(x402Result.step3_signal.riskScore || '')}/100 (${String(x402Result.step3_signal.regime || '')})
@@ -612,10 +708,22 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
    receipt:   ${String(x402Result.step3_signal.receiptHash || '')}`
                   : `Endpoint:   GET /api/x402/btc-risk-signal (HTTP 402 exact)
 Discovery:  GET /.well-known/x402
-Networks:   tachi-signet-evm:0x54434849 | hedera-testnet:296
-Price:      100 sats ($0.005 USDC equiv.) per signed BTC risk report
+Networks:   hedera-testnet:296 (0.01 HBAR live) | tachi-signet-evm:0x54434849
+Price:      0.01 HBAR / 100 sats ($0.005 USDC equiv.) per signed BTC risk report
 Action:     Click "Run x402 Handshake Test" to execute a live 402 -> 200 cycle`}
               </pre>
+              {x402Result?.step2_explorerUrl && (
+                <a
+                  href={x402Result.step2_explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="explorer-link mono"
+                  style={{ fontSize: '0.76rem', marginTop: 4 }}
+                >
+                  <span>Verify live 0.01 HBAR x402 payment on HashScan</span>
+                  <ExternalLink size={12} />
+                </a>
+              )}
             </div>
           </>
         )}

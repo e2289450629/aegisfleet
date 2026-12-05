@@ -1,4 +1,5 @@
 import type {
+  EnsLiveLookupResult,
   FleetBootstrapResponse,
   MissionMode,
   MissionRun,
@@ -25,27 +26,35 @@ export function fetchBootstrap(): Promise<FleetBootstrapResponse> {
   return fetchJson<FleetBootstrapResponse>('/api/bootstrap');
 }
 
-export function runMission(mode: MissionMode): Promise<{
+export function runMission(
+  mode: MissionMode,
+  customPrompt?: string
+): Promise<{
   mission: MissionRun;
   bootstrap: FleetBootstrapResponse;
 }> {
   return fetchJson('/api/mission/run', {
     method: 'POST',
-    body: JSON.stringify({ mode }),
+    body: JSON.stringify({ mode, customPrompt }),
   });
 }
 
 export function resolveApproval(
   id: string,
   decision: 'approve' | 'reject',
-  approval?: PendingApproval
+  approval?: PendingApproval,
+  operatorAuth?: {
+    walletAddress: `0x${string}`;
+    signature: `0x${string}`;
+    chainId: number;
+  }
 ): Promise<{
   resolution: { approval: PendingApproval; hcsRecord: HcsAuditRecord };
   bootstrap: FleetBootstrapResponse;
 }> {
   return fetchJson(`/api/approvals/${encodeURIComponent(id)}/resolve`, {
     method: 'POST',
-    body: JSON.stringify({ decision, approval }),
+    body: JSON.stringify({ decision, approval, operatorAuth }),
   });
 }
 
@@ -58,6 +67,8 @@ export function resetDemoBudget(): Promise<{
 
 export function toggleCircuitBreaker(paused: boolean): Promise<{
   paused: boolean;
+  txHash?: string;
+  explorerUrl?: string;
   bootstrap: FleetBootstrapResponse;
 }> {
   return fetchJson('/api/policy/pause', {
@@ -70,7 +81,14 @@ export function toggleAgentEac(
   agentId: number,
   active: boolean
 ): Promise<{
-  updated: { agentId: number; active: boolean; roleMask: number };
+  updated: {
+    agentId: number;
+    active: boolean;
+    roleMask: number;
+    txHash?: string;
+    explorerUrl?: string;
+    liveOnChain?: boolean;
+  };
   bootstrap: FleetBootstrapResponse;
 }> {
   return fetchJson('/api/ens/eac/toggle', {
@@ -79,10 +97,16 @@ export function toggleAgentEac(
   });
 }
 
+export function lookupEnsLive(name: string): Promise<EnsLiveLookupResult> {
+  return fetchJson<EnsLiveLookupResult>(`/api/ens/lookup?name=${encodeURIComponent(name)}`);
+}
+
 export function testX402Roundtrip(): Promise<{
   step1_challengeStatus: number;
   step1_challenge: unknown;
   step2_paymentHeaderPreview: string;
+  step2_settlementTxId?: string | null;
+  step2_explorerUrl?: string | null;
   step3_unlockedStatus: number;
   step3_signal: unknown;
 }> {

@@ -27,6 +27,7 @@ interface PolicyControlColumnProps {
   vault: VaultPolicyState;
   hedera: HederaPositionState;
   approvals: PendingApproval[];
+  connectedAddress?: string | null;
   pauseBusy: boolean;
   resolvingApprovalId: string | null;
   onTogglePause: (paused: boolean) => Promise<void>;
@@ -39,6 +40,7 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
   vault,
   hedera,
   approvals,
+  connectedAddress,
   pauseBusy,
   resolvingApprovalId,
   onTogglePause,
@@ -317,7 +319,12 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
               }}
             >
               <span>ID: {currentApproval.id}</span>
-              <span>{currentApproval.createdAt.slice(11, 19)} UTC</span>
+              <span>
+                {currentApproval.operatorWallet
+                  ? `EIP-712: ${currentApproval.operatorWallet.slice(0, 8)}...${currentApproval.operatorWallet.slice(-4)} · `
+                  : ''}
+                {currentApproval.createdAt.slice(11, 19)} UTC
+              </span>
             </div>
 
             {currentApproval.status === 'pending' && (
@@ -331,7 +338,11 @@ export const PolicyControlColumn: React.FC<PolicyControlColumnProps> = ({
                 >
                   <Check size={14} />
                   <span>
-                    {resolvingApprovalId === currentApproval.id ? 'Settling...' : 'Co-Sign & Execute'}
+                    {resolvingApprovalId === currentApproval.id
+                      ? 'Settling On-Chain...'
+                      : connectedAddress
+                      ? 'EIP-712 Sign & Execute'
+                      : 'Co-Sign & Execute'}
                   </span>
                 </button>
                 <button

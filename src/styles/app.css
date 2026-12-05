@@ -467,6 +467,123 @@
   font-size: 0.8rem;
 }
 
+/* Live Agent Directive & Prompt-Injection Sandbox Bar */
+.directive-bar {
+  padding: 9px 18px;
+  background: var(--vault-card);
+  border-bottom: 1px solid var(--ledger-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.directive-input-wrap {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--r-control);
+  background: var(--vault-canvas);
+  border: 1px solid var(--ledger-line);
+}
+
+.directive-input-wrap:focus-within {
+  border-color: var(--malachite);
+  box-shadow: 0 0 0 2px rgba(13, 92, 72, 0.14);
+}
+
+.directive-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-obsidian);
+  font-size: 0.82rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.directive-input::placeholder {
+  color: var(--ink-pewter);
+}
+
+.directive-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.directive-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid var(--ledger-line);
+  background: var(--vault-canvas);
+  color: var(--ink-graphite);
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+
+.directive-chip.cleared {
+  border-color: var(--cleared-border);
+  background: var(--cleared-bg);
+  color: var(--cleared-ink);
+}
+
+.directive-chip.cleared:hover:not(:disabled) {
+  background: #d8efe6;
+}
+
+.directive-chip.crimson {
+  border-color: var(--crimson-seal-border);
+  background: var(--crimson-seal-bg);
+  color: var(--crimson-seal-ink);
+}
+
+.directive-chip.crimson:hover:not(:disabled) {
+  background: #fbd9d9;
+}
+
+.directive-chip.amber {
+  border-color: var(--amber-gate-border);
+  background: var(--amber-gate-bg);
+  color: var(--amber-gate-ink);
+}
+
+.directive-chip.amber:hover:not(:disabled) {
+  background: #fde8c7;
+}
+
+/* Interactive ENSv2 UniversalResolver V2 Lookup Box */
+.ens-lookup-box {
+  margin-top: auto;
+  padding: 11px 12px;
+  border-radius: var(--r-control);
+  background: var(--vault-canvas);
+  border: 1px solid var(--ledger-line);
+}
+
+.ens-lookup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ens-lookup-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
 /* 1:1 Interactive Topology Viewport */
 .topology-toolbar {
   padding: 8px 20px;

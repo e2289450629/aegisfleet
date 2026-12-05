@@ -1,5 +1,6 @@
 ﻿import { randomBytes } from 'node:crypto';
-import { keccak256, toHex } from 'viem';
+import { keccak256, toHex, verifyTypedData } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
 import type { MarketTelemetry, MissionMode, X402RiskSignal } from '../../shared/types.js';
 import { getDeploymentConfig } from '../../shared/deployments.js';
 import { checkAndConsumeNonce, hmacHex, safeCompareHex } from './security.js';
@@ -29,11 +30,44 @@ export interface X402PaymentPayload {
   scheme: 'exact';
   network: string;
   payerEns: string;
+  payerAddress?: `0x${string}`;
   amount: string;
   nonce: string;
   issuedAt: string;
   txHashOrVoucher: string;
+  settlementMode?: 'hedera-live-hbar' | 'tachi-live-asig' | 'eip712-signed-voucher';
+  settlementExplorerUrl?: string;
+  signatureScheme?: 'eip712-secp256k1' | 'hmac-sha256';
   signature: string;
+}
+
+const X402_EIP712_DOMAIN = {
+  name: 'AegisFleet x402 Risk Signal',
+  version: '2',
+  chainId: 296,
+} as const;
+
+const X402_EIP712_TYPES = {
+  X402PaymentAuthorization: [
+    { name: 'payerEns', type: 'string' },
+    { name: 'network', type: 'string' },
+    { name: 'amount', type: 'string' },
+    { name: 'nonce', type: 'string' },
+    { name: 'issuedAt', type: 'string' },
+    { name: 'txHashOrVoucher', type: 'string' },
+  ],
+} as const;
+
+function getAgentSignerAccount() {
+  const rawKey = (process.env.SEPOLIA_PRIVATE_KEY || process.env.HEDERA_PRIVATE_KEY || '').trim();
+  if (!rawKey) return null;
+  const clean = rawKey.replace(/^0x/, '');
+  if (!/^[0-9a-fA-F]{64}$/.test(clean)) return null;
+  try {
+    return privateKeyToAccount(`0x${clean}`);
+  } catch {
+    return null;
+  }
 }
 
 export function buildX402Challenge(resourceUrl: string): X402PaymentChallenge {
@@ -51,32 +85,33 @@ export function buildX402Challenge(resourceUrl: string): X402PaymentChallenge {
     accepts: [
       {
         scheme: 'exact',
+        network: 'hedera-testnet:296',
+        asset: 'HBAR (0.01 HBAR live micro-settlement)',
+        maxAmountRequired: priceUsdc,
+        payTo: cfg.hedera.accountId || payTo,
+        resource: resourceUrl,
+        description: 'Hedera live micro-settlement rail for oracle.aegisfleet.eth risk feed',
+        mimeType: 'application/json',
+        maxTimeoutSeconds: 60,
+        extra: {
+          providerEns: `oracle.${cfg.sepolia.parentDomain}`,
+          unitDisplay: `0.01 HBAR ($${priceUsdc} USDC equiv.)`,
+        },
+      },
+      {
+        scheme: 'exact',
         network: 'tachi-signet-evm:0x54434849',
         asset: cfg.tachi.signalTokenAddress || 'aSIG (Tachi Signet ERC-20)',
         maxAmountRequired: priceSats,
         payTo,
         resource: resourceUrl,
-        description: 'Quantitative BTC volatility & liquidation-risk telemetry signal from oracle.aegisfleet.eth',
+        description:
+          'Quantitative BTC volatility & liquidation-risk telemetry signal from oracle.aegisfleet.eth',
         mimeType: 'application/json',
         maxTimeoutSeconds: 60,
         extra: {
           providerEns: `oracle.${cfg.sepolia.parentDomain}`,
           unitDisplay: `${priceSats} sats / $${priceUsdc} USDC equiv.`,
-        },
-      },
-      {
-        scheme: 'exact',
-        network: 'hedera-testnet:296',
-        asset: 'HBAR / Testnet USDC',
-        maxAmountRequired: priceUsdc,
-        payTo: cfg.hedera.accountId || payTo,
-        resource: resourceUrl,
-        description: 'Hedera micro-settlement rail for oracle.aegisfleet.eth risk feed',
-        mimeType: 'application/json',
-        maxTimeoutSeconds: 60,
-        extra: {
-          providerEns: `oracle.${cfg.sepolia.parentDomain}`,
-          unitDisplay: `$${priceUsdc} USDC equiv.`,
         },
       },
     ],
@@ -90,6 +125,8 @@ export function signAgentX402Payment(params: {
   txHashOrVoucher?: string;
   issuedAt?: string;
   nonce?: string;
+  settlementMode?: X402PaymentPayload['settlementMode'];
+  settlementExplorerUrl?: string;
 }): string {
   const nonce = params.nonce || randomBytes(12).toString('hex');
   const issuedAt = params.issuedAt || new Date().toISOString();
@@ -107,6 +144,65 @@ export function signAgentX402Payment(params: {
     nonce,
     issuedAt,
     txHashOrVoucher,
+    settlementMode: params.settlementMode || 'eip712-signed-voucher',
+    settlementExplorerUrl: params.settlementExplorerUrl,
+    signatureScheme: 'hmac-sha256',
+    signature,
+  };
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
+}
+
+/**
+ * Cryptographic EIP-712 secp256k1 x402 payment authorization signed by sentinel.aegisfleet.eth's
+ * testnet wallet key and optionally anchored to a real Hedera / Tachi micro-payment transaction ID.
+ */
+export async function signAgentX402PaymentEip712(params: {
+  payerEns: string;
+  network: string;
+  amount: string;
+  txHashOrVoucher?: string;
+  issuedAt?: string;
+  nonce?: string;
+  settlementMode?: X402PaymentPayload['settlementMode'];
+  settlementExplorerUrl?: string;
+}): Promise<string> {
+  const account = getAgentSignerAccount();
+  if (!account) {
+    return signAgentX402Payment(params);
+  }
+  const nonce = params.nonce || randomBytes(12).toString('hex');
+  const issuedAt = params.issuedAt || new Date().toISOString();
+  const txHashOrVoucher =
+    params.txHashOrVoucher ||
+    keccak256(toHex(`eip712-voucher:${params.payerEns}:${nonce}:${issuedAt}`));
+
+  const signature = await account.signTypedData({
+    domain: X402_EIP712_DOMAIN,
+    types: X402_EIP712_TYPES,
+    primaryType: 'X402PaymentAuthorization',
+    message: {
+      payerEns: params.payerEns,
+      network: params.network,
+      amount: params.amount,
+      nonce,
+      issuedAt,
+      txHashOrVoucher,
+    },
+  });
+
+  const payload: X402PaymentPayload = {
+    x402Version: 2,
+    scheme: 'exact',
+    network: params.network,
+    payerEns: params.payerEns,
+    payerAddress: account.address,
+    amount: params.amount,
+    nonce,
+    issuedAt,
+    txHashOrVoucher,
+    settlementMode: params.settlementMode || 'eip712-signed-voucher',
+    settlementExplorerUrl: params.settlementExplorerUrl,
+    signatureScheme: 'eip712-secp256k1',
     signature,
   };
   return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
@@ -149,6 +245,64 @@ export function verifyX402PaymentHeader(
     return { valid: true, payload: decoded };
   } catch {
     return { valid: false, reason: 'Failed to decode base64 x402 payment header' };
+  }
+}
+
+export async function verifyX402PaymentHeaderAsync(
+  headerValue: string | undefined | null,
+  options: { consumeNonce?: boolean } = { consumeNonce: true }
+): Promise<{ valid: boolean; payload?: X402PaymentPayload; reason?: string }> {
+  if (!headerValue || !headerValue.trim() || headerValue.length > 4096) {
+    return { valid: false, reason: 'Missing or oversized X-PAYMENT header' };
+  }
+  try {
+    const decoded = JSON.parse(
+      Buffer.from(headerValue.trim(), 'base64').toString('utf8')
+    ) as X402PaymentPayload;
+    if (
+      decoded.x402Version !== 2 ||
+      decoded.scheme !== 'exact' ||
+      !decoded.payerEns ||
+      !decoded.signature ||
+      !decoded.nonce ||
+      !decoded.issuedAt
+    ) {
+      return { valid: false, reason: 'Malformed x402 v2 payment envelope' };
+    }
+
+    if (decoded.signatureScheme === 'eip712-secp256k1' && decoded.payerAddress) {
+      const okSig = await verifyTypedData({
+        address: decoded.payerAddress,
+        domain: X402_EIP712_DOMAIN,
+        types: X402_EIP712_TYPES,
+        primaryType: 'X402PaymentAuthorization',
+        message: {
+          payerEns: decoded.payerEns,
+          network: decoded.network,
+          amount: decoded.amount,
+          nonce: decoded.nonce,
+          issuedAt: decoded.issuedAt,
+          txHashOrVoucher: decoded.txHashOrVoucher,
+        },
+        signature: decoded.signature as `0x${string}`,
+      });
+      if (!okSig) {
+        return { valid: false, reason: 'Invalid EIP-712 secp256k1 x402 payment signature' };
+      }
+      const replayCheck = checkAndConsumeNonce(
+        decoded.nonce,
+        decoded.issuedAt,
+        options.consumeNonce !== false
+      );
+      if (!replayCheck.ok) {
+        return { valid: false, reason: replayCheck.reason };
+      }
+      return { valid: true, payload: decoded };
+    }
+
+    return verifyX402PaymentHeader(headerValue, options);
+  } catch {
+    return { valid: false, reason: 'Failed to verify x402 payment header' };
   }
 }
 
@@ -211,9 +365,16 @@ export function computeRiskSignal(
     paymentProtocol: 'x402',
     httpStatusBeforePay: 402,
     httpStatusAfterPay: 200,
-    priceDisplay: `${process.env.X402_PRICE_SATS || '100'} sats ($${process.env.X402_PRICE_USDC || '0.005'} USDC)`,
+    priceDisplay:
+      payment.settlementMode === 'hedera-live-hbar'
+        ? `0.01 HBAR ($${process.env.X402_PRICE_USDC || '0.005'} USDC)`
+        : `${process.env.X402_PRICE_SATS || '100'} sats ($${process.env.X402_PRICE_USDC || '0.005'} USDC)`,
     settlementNetwork: payment.network,
     settlementProof: payment.txHashOrVoucher,
+    settlementMode: payment.settlementMode || 'eip712-signed-voucher',
+    settlementExplorerUrl: payment.settlementExplorerUrl,
+    payerAddress: payment.payerAddress,
+    payerSignature: payment.signature,
     btcUsd: market.btcUsd,
     riskScore: baseScore,
     regime: market.riskRegime,

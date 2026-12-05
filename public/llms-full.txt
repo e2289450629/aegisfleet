@@ -22,9 +22,10 @@ AegisFleet is a non-custodial, policy-guarded autonomous multi-agent treasury bu
    - Every compliant rebalance, human-in-the-loop escalation, and intercepted rogue attack is logged with `HCS-14` Universal Agent IDs (`uaid:aid:...`) to Hedera HCS, publicly inspectable on HashScan.
 
 ## API & MCP Integration
-- `GET /api/bootstrap` — Live telemetry across Sepolia ENSv2, Tachi Signet EVM, and Hedera Testnet.
-- `POST /api/mission/run` — Body `{"mode": "compliant" | "rogue_over_cap" | "rogue_unwhitelisted" | "human_escalation"}`.
-- `GET /api/x402/btc-risk-signal` — Payment-gated x402 BTC risk signal endpoint.
+- `GET /api/bootstrap` — Live telemetry across Sepolia ENSv2, Tachi Signet EVM, and Hedera Testnet (including live on-chain `HederaDeFiGuard.sol` storage and CoinDesk/Decrypt RSS headlines).
+- `GET /api/ens/lookup?name=sentinel.aegisfleet.eth` — Zero-cache live Sepolia `UniversalResolver` V2 lookup for any `.eth` domain.
+- `POST /api/mission/run` — Body `{"mode": "compliant" | "rogue_over_cap" | "rogue_unwhitelisted" | "human_escalation" | "custom_prompt", "customPrompt"?: string}`.
+- `GET /api/x402/btc-risk-signal` — Payment-gated x402 BTC risk signal endpoint settled via live Hedera `0.01 HBAR` + EIP-712 signature.
 - `POST /api/mcp` — JSON-RPC 2.0 MCP server exposing `get_fleet_status`, `buy_btc_risk_signal_x402`, and `run_guarded_rebalance`.
 - `GET /.well-known/agent.json` & `GET /.well-known/agents.json` — A2A Agent Card.
 - `GET /.well-known/x402` — x402 resource manifest.

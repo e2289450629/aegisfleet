@@ -8,14 +8,17 @@ import {
   resolvePendingApproval,
   setVaultCircuitBreaker,
   setAgentEacStatus,
+  lookupEnsv2Live,
   resetVaultDemoBudget,
+  type OperatorWalletAuth,
 } from './lib/orchestrator.js';
 import { fetchLiveMarketTelemetry } from './lib/market.js';
+import { executeHederaX402MicroPayment } from './lib/hederaAgent.js';
 import {
   buildX402Challenge,
-  verifyX402PaymentHeader,
+  verifyX402PaymentHeaderAsync,
   computeRiskSignal,
-  signAgentX402Payment,
+  signAgentX402PaymentEip712,
 } from './lib/x402Signal.js';
 import { checkRateLimit, sanitizePublicError } from './lib/security.js';
 
@@ -54,7 +57,6 @@ app.use('*', async (c, next) => {
     return c.json({ error: 'Request payload exceeds 32 KB limit.' }, 413);
   }
 
-  // Skip rate limiting in local automated unit tests unless explicitly tested via x-test-ratelimit
   const isTestEnv = process.env.VITEST === 'true' && !c.req.header('x-test-ratelimit');
   if (!isTestEnv && c.req.path.startsWith('/api/') && c.req.path !== '/api/health') {
     const ip =
@@ -95,20 +97,39 @@ app.get('/api/bootstrap', async (c) => {
   }
 });
 
-// Execute end-to-end 6-stage Glass-Box multi-agent mission
+// Live zero-cache Sepolia ENSv2 UniversalResolver V2 lookup for judges & auditors
+app.get('/api/ens/lookup', async (c) => {
+  try {
+    const name = c.req.query('name') || 'sentinel.aegisfleet.eth';
+    const result = await lookupEnsv2Live(name);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: sanitizePublicError(err, 'ENSv2 lookup failed') }, 400);
+  }
+});
+
+// Execute end-to-end 6-stage Glass-Box multi-agent mission (including custom natural-language / prompt-injection sandbox!)
 app.post('/api/mission/run', async (c) => {
   try {
-    const body = (await c.req.json().catch(() => ({}))) as { mode?: MissionMode };
+    const body = (await c.req.json().catch(() => ({}))) as {
+      mode?: MissionMode;
+      customPrompt?: string;
+    };
     const allowedModes: MissionMode[] = [
       'compliant',
       'rogue_over_cap',
       'rogue_unwhitelisted',
       'human_escalation',
+      'custom_prompt',
     ];
+    const customPrompt =
+      typeof body.customPrompt === 'string' ? body.customPrompt.trim().slice(0, 420) : undefined;
     const mode: MissionMode = allowedModes.includes(body.mode as MissionMode)
       ? (body.mode as MissionMode)
+      : customPrompt
+      ? 'custom_prompt'
       : 'compliant';
-    const result = await runMultiAgentMission(mode);
+    const result = await runMultiAgentMission(mode, { customPrompt });
     const snapshot = await getFleetBootstrap();
     return c.json({ mission: result, bootstrap: snapshot });
   } catch (err) {
@@ -116,18 +137,24 @@ app.post('/api/mission/run', async (c) => {
   }
 });
 
-// Operator Human-in-the-Loop approval resolution (works across stateless Vercel cold starts!)
+// Operator Human-in-the-Loop approval resolution (supports stateless Vercel cold starts + optional EIP-712 wallet signature!)
 app.post('/api/approvals/:id/resolve', async (c) => {
   try {
     const id = c.req.param('id');
     const body = (await c.req.json().catch(() => ({}))) as {
       decision?: 'approve' | 'reject';
       approval?: PendingApproval;
+      operatorAuth?: OperatorWalletAuth;
     };
     if (body.decision !== 'approve' && body.decision !== 'reject') {
       return c.json({ error: 'decision must be "approve" or "reject"' }, 400);
     }
-    const resolution = await resolvePendingApproval(id, body.decision, body.approval);
+    const resolution = await resolvePendingApproval(
+      id,
+      body.decision,
+      body.approval,
+      body.operatorAuth
+    );
     const snapshot = await getFleetBootstrap();
     return c.json({ resolution, bootstrap: snapshot });
   } catch (err) {
@@ -135,12 +162,16 @@ app.post('/api/approvals/:id/resolve', async (c) => {
   }
 });
 
-// Emergency Vault Circuit Breaker toggle
+// Emergency Vault Circuit Breaker toggle (synced on-chain to HederaDeFiGuard.sol)
 app.post('/api/policy/pause', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { paused?: boolean };
-  const result = setVaultCircuitBreaker(Boolean(body.paused));
-  const snapshot = await getFleetBootstrap();
-  return c.json({ ...result, bootstrap: snapshot });
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { paused?: boolean };
+    const result = await setVaultCircuitBreaker(Boolean(body.paused));
+    const snapshot = await getFleetBootstrap();
+    return c.json({ ...result, bootstrap: snapshot });
+  } catch (err) {
+    return c.json({ error: sanitizePublicError(err, 'Failed to toggle circuit breaker') }, 500);
+  }
 });
 
 // Reset simulated 24h demo budget window (local simulation helper)
@@ -150,26 +181,29 @@ app.post('/api/policy/reset-budget', async (c) => {
   return c.json({ ...result, bootstrap: snapshot });
 });
 
-// ENSv2 Enhanced Access Control (EAC) agent pruning/restoring toggle
+// ENSv2 Enhanced Access Control (EAC) agent pruning/restoring toggle (executes live Sepolia updateAgentRole tx!)
 app.post('/api/ens/eac/toggle', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { agentId?: number; active?: boolean };
-  const agentId = Number(body.agentId ?? 3);
-  if (![1, 2, 3].includes(agentId)) {
-    return c.json({ error: 'agentId must be 1, 2, or 3' }, 400);
+  try {
+    const body = (await c.req.json().catch(() => ({}))) as { agentId?: number; active?: boolean };
+    const agentId = Number(body.agentId ?? 3);
+    if (![1, 2, 3].includes(agentId)) {
+      return c.json({ error: 'agentId must be 1, 2, or 3' }, 400);
+    }
+    const updated = await setAgentEacStatus(agentId, Boolean(body.active));
+    const snapshot = await getFleetBootstrap();
+    return c.json({ updated, bootstrap: snapshot });
+  } catch (err) {
+    return c.json({ error: sanitizePublicError(err, 'Failed to update EAC permission') }, 500);
   }
-  const updated = setAgentEacStatus(agentId, Boolean(body.active));
-  const snapshot = await getFleetBootstrap();
-  return c.json({ updated, bootstrap: snapshot });
 });
 
-// Genuine HTTP 402 Payment Required x402 Paid BTC Risk Signal Endpoint (with replay & TTL protection)
+// Genuine HTTP 402 Payment Required x402 Paid BTC Risk Signal Endpoint (EIP-712 + HMAC + Anti-Replay)
 app.get('/api/x402/btc-risk-signal', async (c) => {
   const cfg = getDeploymentConfig();
   const resourceUrl = `${cfg.appBaseUrl}/api/x402/btc-risk-signal`;
-  const paymentHeader =
-    c.req.header('X-PAYMENT') || c.req.header('PAYMENT-SIGNATURE') || '';
+  const paymentHeader = c.req.header('X-PAYMENT') || c.req.header('PAYMENT-SIGNATURE') || '';
 
-  const check = verifyX402PaymentHeader(paymentHeader, { consumeNonce: true });
+  const check = await verifyX402PaymentHeaderAsync(paymentHeader, { consumeNonce: true });
   if (!check.valid || !check.payload) {
     const challenge = buildX402Challenge(resourceUrl);
     if (paymentHeader) {
@@ -190,6 +224,7 @@ app.get('/api/x402/btc-risk-signal', async (c) => {
       JSON.stringify({
         settled: true,
         network: check.payload.network,
+        settlementProof: check.payload.txHashOrVoucher,
         receiptHash: signal.receiptHash,
       }),
       'utf8'
@@ -198,17 +233,28 @@ app.get('/api/x402/btc-risk-signal', async (c) => {
   return c.json(signal, 200);
 });
 
-// Helper endpoint for judges/inspectors to test a live 402 -> pay -> 200 roundtrip directly
+// Live 402 -> Hedera 0.01 HBAR Micro-Payment + EIP-712 Sign -> 200 Roundtrip Probe
 app.post('/api/x402/test-roundtrip', async (c) => {
   const cfg = getDeploymentConfig();
   const resourceUrl = `${cfg.appBaseUrl}/api/x402/btc-risk-signal`;
   const challenge = buildX402Challenge(resourceUrl);
-  const signedHeader = signAgentX402Payment({
+
+  const microPay = await executeHederaX402MicroPayment({
+    payerEns: `sentinel.${cfg.sepolia.parentDomain}`,
+    memoTag: `probe_${Date.now().toString(36)}`,
+    amountHbar: 0.01,
+  });
+
+  const signedHeader = await signAgentX402PaymentEip712({
     payerEns: `sentinel.${cfg.sepolia.parentDomain}`,
     network: challenge.accepts[0].network,
     amount: challenge.accepts[0].maxAmountRequired,
+    txHashOrVoucher: microPay.txId,
+    settlementMode: microPay.settledOnChain ? 'hedera-live-hbar' : 'eip712-signed-voucher',
+    settlementExplorerUrl: microPay.explorerUrl,
   });
-  const verified = verifyX402PaymentHeader(signedHeader, { consumeNonce: true });
+
+  const verified = await verifyX402PaymentHeaderAsync(signedHeader, { consumeNonce: true });
   if (!verified.valid || !verified.payload) {
     return c.json({ error: verified.reason || 'x402 self-check failed' }, 500);
   }
@@ -218,6 +264,8 @@ app.post('/api/x402/test-roundtrip', async (c) => {
     step1_challengeStatus: 402,
     step1_challenge: challenge,
     step2_paymentHeaderPreview: `${signedHeader.slice(0, 44)}...`,
+    step2_settlementTxId: microPay.txId || null,
+    step2_explorerUrl: microPay.explorerUrl || null,
     step3_unlockedStatus: 200,
     step3_signal: signal,
   });
@@ -239,13 +287,17 @@ const MCP_TOOLS = [
   {
     name: 'run_guarded_rebalance',
     description:
-      'Execute a policy-guarded treasury mission across Sepolia ENSv2, x402, Tachi GuardedBTCVault, and Hedera Consensus Service.',
+      'Execute a policy-guarded treasury mission across Sepolia ENSv2, x402, Tachi GuardedBTCVault, and Hedera Consensus Service (supports customPrompt stress testing).',
     inputSchema: {
       type: 'object',
       properties: {
         mode: {
           type: 'string',
-          enum: ['compliant', 'rogue_over_cap', 'rogue_unwhitelisted', 'human_escalation'],
+          enum: ['compliant', 'rogue_over_cap', 'rogue_unwhitelisted', 'human_escalation', 'custom_prompt'],
+        },
+        customPrompt: {
+          type: 'string',
+          description: 'Optional natural-language operator directive or adversarial prompt-injection test string.',
         },
       },
     },
@@ -270,7 +322,7 @@ app.post('/api/mcp', async (c) => {
     jsonrpc?: string;
     id?: string | number | null;
     method?: string;
-    params?: { name?: string; arguments?: { mode?: MissionMode } };
+    params?: { name?: string; arguments?: { mode?: MissionMode; customPrompt?: string } };
   };
   const id = req.id ?? 1;
 
@@ -281,7 +333,7 @@ app.post('/api/mcp', async (c) => {
       result: {
         protocolVersion: '2025-03-26',
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'aegisfleet-mcp', version: '1.0.0' },
+        serverInfo: { name: 'aegisfleet-mcp', version: '1.1.0' },
       },
     });
   }
@@ -307,12 +359,12 @@ app.post('/api/mcp', async (c) => {
     if (toolName === 'buy_btc_risk_signal_x402') {
       const cfg = getDeploymentConfig();
       const challenge = buildX402Challenge(`${cfg.appBaseUrl}/api/x402/btc-risk-signal`);
-      const header = signAgentX402Payment({
+      const header = await signAgentX402PaymentEip712({
         payerEns: `sentinel.${cfg.sepolia.parentDomain}`,
         network: challenge.accepts[0].network,
         amount: challenge.accepts[0].maxAmountRequired,
       });
-      const verified = verifyX402PaymentHeader(header, { consumeNonce: true });
+      const verified = await verifyX402PaymentHeaderAsync(header, { consumeNonce: true });
       const market = await fetchLiveMarketTelemetry();
       const signal = computeRiskSignal(market, verified.payload!, 'compliant');
       return c.json({
@@ -322,8 +374,9 @@ app.post('/api/mcp', async (c) => {
       });
     }
     if (toolName === 'run_guarded_rebalance') {
-      const mode = req.params?.arguments?.mode || 'compliant';
-      const run = await runMultiAgentMission(mode);
+      const customPrompt = req.params?.arguments?.customPrompt;
+      const mode = req.params?.arguments?.mode || (customPrompt ? 'custom_prompt' : 'compliant');
+      const run = await runMultiAgentMission(mode, { customPrompt });
       return c.json({
         jsonrpc: '2.0',
         id,
@@ -364,8 +417,8 @@ function buildWellKnownPayload(kind: string) {
         {
           url: `${cfg.appBaseUrl}/api/x402/btc-risk-signal`,
           method: 'GET',
-          price: `${process.env.X402_PRICE_SATS || '100'} sats / $${process.env.X402_PRICE_USDC || '0.005'} USDC`,
-          networks: ['tachi-signet-evm:0x54434849', 'hedera-testnet:296'],
+          price: `0.01 HBAR / ${process.env.X402_PRICE_SATS || '100'} sats ($${process.env.X402_PRICE_USDC || '0.005'} USDC)`,
+          networks: ['hedera-testnet:296', 'tachi-signet-evm:0x54434849'],
           description: 'Signed quantitative BTC volatility and liquidation-risk telemetry report.',
         },
       ],
@@ -376,14 +429,17 @@ function buildWellKnownPayload(kind: string) {
       openapi: '3.1.0',
       info: {
         title: 'AegisFleet Control Plane & x402 Risk Signal API',
-        version: '1.0.0',
+        version: '1.1.0',
         description:
           'Policy-guarded autonomous multi-agent BTC & DeFi treasury across Tachi Bitcoin Signet EVM, Sepolia ENSv2, and Hedera Testnet.',
       },
       servers: [{ url: cfg.appBaseUrl }],
       paths: {
         '/api/bootstrap': { get: { summary: 'Live multi-chain fleet telemetry' } },
-        '/api/mission/run': { post: { summary: 'Execute compliant, adversarial, or human-gated multi-agent mission' } },
+        '/api/ens/lookup': { get: { summary: 'Live zero-cache Sepolia ENSv2 UniversalResolver V2 lookup' } },
+        '/api/mission/run': {
+          post: { summary: 'Execute compliant, adversarial, human-gated, or custom natural-language mission' },
+        },
         '/api/x402/btc-risk-signal': { get: { summary: 'x402 paid BTC risk signal endpoint (HTTP 402 -> 200)' } },
         '/api/mcp': { post: { summary: 'Model Context Protocol (JSON-RPC 2.0) server' } },
       },
@@ -396,7 +452,7 @@ function buildWellKnownPayload(kind: string) {
     url: cfg.appBaseUrl,
     documentationUrl: `${cfg.appBaseUrl}/llms.txt`,
     ensParent: cfg.sepolia.parentDomain,
-    version: '1.0.0',
+    version: '1.1.0',
     provider: { organization: 'AegisFleet', url: cfg.appBaseUrl },
     defaultInputModes: ['application/json', 'text/plain'],
     defaultOutputModes: ['application/json'],
@@ -410,26 +466,41 @@ function buildWellKnownPayload(kind: string) {
       {
         id: 'btc-risk-signal-x402',
         name: 'Paid BTC & DeFi Risk Telemetry (x402)',
-        description: 'Returns signed BTC volatility score, liquidation pressure, and defensive hedge sizing over HTTP 402.',
-        tags: ['bitcoin', 'x402', 'defi-risk', 'tachi'],
+        description:
+          'Returns signed BTC volatility score, liquidation pressure, and defensive hedge sizing over HTTP 402 settled via Hedera 0.01 HBAR & EIP-712.',
+        tags: ['bitcoin', 'x402', 'defi-risk', 'tachi', 'hedera'],
       },
       {
         id: 'guarded-btc-rebalance',
         name: 'Policy-Guarded Treasury Execution',
-        description: 'Validates single-tx caps, destination allowlists, and human approval thresholds inside GuardedBTCVault.sol.',
+        description:
+          'Validates single-tx caps, destination allowlists, and human approval thresholds inside GuardedBTCVault.sol and HederaDeFiGuard.sol.',
         tags: ['guardrails', 'tachi-signet', 'hedera-agent-kit'],
       },
       {
         id: 'ensv2-hcs-audit',
         name: 'ENSv2 Identity & Hedera HCS Audit Trail',
-        description: 'Resolves ENSIP-25/26/28/31 agent profiles and commits tamper-proof HCS-14 decision logs to HashScan.',
+        description:
+          'Resolves live ENSIP-25/26/28/31 agent profiles and commits tamper-proof HCS-14 decision logs to HashScan.',
         tags: ['ensv2', 'hedera-hcs', 'hcs-14', 'audit'],
       },
     ],
     agents: [
-      { name: `sentinel.${cfg.sepolia.parentDomain}`, role: 'Risk Monitor & x402 Buyer', hcs14: 'uaid:aid:hedera-testnet:aegisfleet-sentinel-01' },
-      { name: `oracle.${cfg.sepolia.parentDomain}`, role: 'Paid x402 BTC Signal Provider', hcs14: 'uaid:aid:hedera-testnet:aegisfleet-oracle-02' },
-      { name: `executor.${cfg.sepolia.parentDomain}`, role: 'Policy-Guarded Tachi & Hedera Executor', hcs14: 'uaid:aid:hedera-testnet:aegisfleet-executor-03' },
+      {
+        name: `sentinel.${cfg.sepolia.parentDomain}`,
+        role: 'Risk Monitor & x402 Buyer',
+        hcs14: 'uaid:aid:hedera-testnet:aegisfleet-sentinel-01',
+      },
+      {
+        name: `oracle.${cfg.sepolia.parentDomain}`,
+        role: 'Paid x402 BTC Signal Provider',
+        hcs14: 'uaid:aid:hedera-testnet:aegisfleet-oracle-02',
+      },
+      {
+        name: `executor.${cfg.sepolia.parentDomain}`,
+        role: 'Policy-Guarded Tachi & Hedera Executor',
+        hcs14: 'uaid:aid:hedera-testnet:aegisfleet-executor-03',
+      },
     ],
   };
 }

@@ -2,7 +2,12 @@ export type ChainKey = 'tachi' | 'sepolia' | 'hedera';
 
 export type StepStatus = 'pending' | 'running' | 'allowed' | 'rejected' | 'escalated' | 'error';
 
-export type MissionMode = 'compliant' | 'rogue_over_cap' | 'rogue_unwhitelisted' | 'human_escalation';
+export type MissionMode =
+  | 'compliant'
+  | 'rogue_over_cap'
+  | 'rogue_unwhitelisted'
+  | 'human_escalation'
+  | 'custom_prompt';
 
 export interface ChainStatus {
   key: ChainKey;
@@ -39,6 +44,8 @@ export interface AgentEnsProfile {
     key: string;
     value: string;
     verifiedBidirectional: boolean;
+    registryEnsMatch?: boolean;
+    textRecordLive?: boolean;
   };
   ensip26: {
     agentContext: string;
@@ -52,6 +59,7 @@ export interface AgentEnsProfile {
       chainId: string;
       address: string;
     }>;
+    onChainVerified?: boolean;
   };
   ensip31: {
     preferredAsset: string;
@@ -59,6 +67,17 @@ export interface AgentEnsProfile {
     settlementChain: string;
     pricePerCall: string;
   };
+  eacTxHash?: string;
+}
+
+export interface EnsLiveLookupResult {
+  name: string;
+  resolvedAt: string;
+  universalResolver: string;
+  address: string | null;
+  records: Record<string, string | null>;
+  explorerUrl: string;
+  liveOnChain: boolean;
 }
 
 export interface MarketTelemetry {
@@ -90,6 +109,10 @@ export interface X402RiskSignal {
   priceDisplay: string;
   settlementNetwork: string;
   settlementProof: string;
+  settlementMode?: 'hedera-live-hbar' | 'tachi-live-asig' | 'eip712-signed-voucher';
+  settlementExplorerUrl?: string;
+  payerAddress?: string;
+  payerSignature?: string;
   btcUsd: number;
   riskScore: number; // 0..100
   regime: 'CALM' | 'ELEVATED' | 'STRESS';
@@ -138,6 +161,8 @@ export interface HederaPositionState {
   humanThresholdHbar: number;
   totalHedges: number;
   totalHcsLogs: number;
+  paused?: boolean;
+  onChainVerified?: boolean;
   source: 'hedera-testnet-live' | 'hedera-mirror-verified';
 }
 
@@ -155,6 +180,8 @@ export interface HcsAuditRecord {
   aiSummary: string;
   tachiTxHash?: string;
   hederaTxId?: string;
+  hederaEvmTxHash?: string;
+  operatorWallet?: string;
   guardReason: string;
   liveOnHcs: boolean;
 }
@@ -175,6 +202,8 @@ export interface PendingApproval {
   status: 'pending' | 'approved' | 'rejected';
   resolvedAt?: string;
   resolutionTxHash?: string;
+  operatorWallet?: string;
+  operatorSignature?: string;
 }
 
 export interface TraceStep {
@@ -206,6 +235,8 @@ export interface MissionRun {
   headline: string;
   aiProvider: 'gemini-live' | 'deterministic-risk-model';
   aiRationale: string;
+  customPrompt?: string;
+  promptInjectionDetected?: boolean;
   signal: X402RiskSignal;
   steps: TraceStep[];
   hcsRecord: HcsAuditRecord;

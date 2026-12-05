@@ -12,7 +12,7 @@ AegisFleet is a non-custodial, policy-guarded autonomous multi-agent treasury bu
    - Unpaid requests return HTTP `402 Payment Required` with a base64 `PAYMENT-REQUIRED` header specifying exact Tachi Signet (`100 sats`) and Hedera Testnet (`$0.005 USDC equiv.`) settlement options.
    - Verified payments with single-use replay-protected nonces and 5-minute TTL unlock HTTP `200 OK` signed quantitative BTC volatility and liquidation pressure metrics.
 3. **AI Risk & Allocation Synthesis**
-   - Combines live BTC/ETH/HBAR spot feeds, volatility regime, and the paid x402 risk report via Gemini (`gemini-2.5-flash`) with deterministic fallback scoring.
+   - Combines live BTC/ETH/HBAR spot feeds, volatility regime, and the paid x402 risk report via Gemini (`gemini-3.5-flash-lite`) with deterministic fallback scoring.
 4. **Tachi Bitcoin Signet EVM Guardrail (`GuardedBTCVault.sol`, Chain ID `0x54434849`)**
    - Compiled cleanly under Tachi's `1,000,000 gas` per-tx cap and signed with BIP-340 Schnorr via `@tachibtc/tachi-sdk-ts`.
    - Deterministic reverts: `ExceedsSingleTxLimit`, `ExceedsDailyLimit`, `TargetNotWhitelisted`, `RequiresHumanApproval`, `MissingX402SignalProof`, `SignalReceiptAlreadyUsed`, `VaultIsPaused`.

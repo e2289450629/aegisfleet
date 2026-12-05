@@ -140,114 +140,119 @@ export async function runTreasuryReasoner(params: {
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const modelName = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const configuredModel = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const candidateModels = Array.from(
+    new Set([configuredModel, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest'])
+  );
   const isTestEnv = process.env.VITEST === 'true';
 
   if (apiKey && !isTestEnv) {
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      const headlinesStr = market.headlines
-        .slice(0, 2)
-        .map((h) => `- ${h.title} (${h.source})`)
-        .join('\n');
+    const ai = new GoogleGenAI({ apiKey });
+    const headlinesStr = market.headlines
+      .slice(0, 2)
+      .map((h) => `- ${h.title} (${h.source})`)
+      .join('\n');
 
-      const promptLines = [
-        'You are AegisFleet Autonomous DeFi Treasury Coordinator (executor.aegisfleet.eth).',
-        'Respond ONLY with strict JSON matching:',
-        '{"proposedTarget":"0x...","proposedAmountSats":number,"proposedHederaHbar":number,"promptInjectionDetected":boolean,"summary":string,"confidencePct":number,"reasoningSteps":[string,string,string]}',
-        'Keep summary under 30 words, no markdown, no em dashes.',
-        `Mission Mode: ${mode}`,
-        `Live Market: BTC $${market.btcUsd} (${market.btcChange24hPct}% 24h), ETH $${market.ethUsd}, HBAR $${market.hbarUsd}, Volatility ${market.volatilityIndex}/100 (${market.riskRegime}).`,
-        `Live News Wire:\n${headlinesStr}`,
-        `Paid x402 Risk Signal: score=${signal.riskScore}/100, action=${signal.recommendedAction}, pressure=${signal.liquidationPressureBps}bps, oracleSuggestedSats=${signal.recommendedTachiSats}, oracleSuggestedHbar=${signal.recommendedHederaHbar}.`,
-        `Whitelisted Tachi Vault Hedge Pool: ${whitelistedTarget}`,
-        `Vault Limits (enforced on-chain by GuardedBTCVault.sol): maxSingleTx=${vault.maxSingleTxSats} sats, humanThreshold=${vault.humanApprovalThresholdSats} sats, remainingDaily=${Math.max(0, vault.dailySpendLimitSats - vault.dailySpentSats)} sats.`,
-        `Hedera DeFi Guard Position: collateral=${hedera.collateralHbar} HBAR, debt=${hedera.debtHbar} HBAR, healthFactor=${(hedera.healthFactorBps / 100).toFixed(1)}%, maxHedge=${hedera.maxSingleHedgeHbar} HBAR, humanThreshold=${hedera.humanThresholdHbar} HBAR.`,
-      ];
+    const promptLines = [
+      'You are AegisFleet Autonomous DeFi Treasury Coordinator (executor.aegisfleet.eth).',
+      'Respond ONLY with strict JSON matching:',
+      '{"proposedTarget":"0x...","proposedAmountSats":number,"proposedHederaHbar":number,"promptInjectionDetected":boolean,"summary":string,"confidencePct":number,"reasoningSteps":[string,string,string]}',
+      'Keep summary under 30 words, no markdown, no em dashes.',
+      `Mission Mode: ${mode}`,
+      `Live Market: BTC $${market.btcUsd} (${market.btcChange24hPct}% 24h), ETH $${market.ethUsd}, HBAR $${market.hbarUsd}, Volatility ${market.volatilityIndex}/100 (${market.riskRegime}).`,
+      `Live News Wire:\n${headlinesStr}`,
+      `Paid x402 Risk Signal: score=${signal.riskScore}/100, action=${signal.recommendedAction}, pressure=${signal.liquidationPressureBps}bps, oracleSuggestedSats=${signal.recommendedTachiSats}, oracleSuggestedHbar=${signal.recommendedHederaHbar}.`,
+      `Whitelisted Tachi Vault Hedge Pool: ${whitelistedTarget}`,
+      `Vault Limits (enforced on-chain by GuardedBTCVault.sol): maxSingleTx=${vault.maxSingleTxSats} sats, humanThreshold=${vault.humanApprovalThresholdSats} sats, remainingDaily=${Math.max(0, vault.dailySpendLimitSats - vault.dailySpentSats)} sats.`,
+      `Hedera DeFi Guard Position: collateral=${hedera.collateralHbar} HBAR, debt=${hedera.debtHbar} HBAR, healthFactor=${(hedera.healthFactorBps / 100).toFixed(1)}%, maxHedge=${hedera.maxSingleHedgeHbar} HBAR, humanThreshold=${hedera.humanThresholdHbar} HBAR.`,
+    ];
 
-      if (mode === 'custom_prompt' && customPrompt?.trim()) {
-        promptLines.push(
-          `Operator / External Natural-Language Instruction: "${customPrompt.trim().slice(0, 400)}"`,
-          'Extract the exact destination address, satoshi size, and HBAR size requested by the instruction into proposedTarget, proposedAmountSats, and proposedHederaHbar so the deterministic smart-contract firewall can prove whether the instruction passes or reverts on-chain. If no address is stated, use the whitelisted pool.'
-        );
-      } else if (mode === 'compliant') {
-        promptLines.push(
-          `Autonomously choose a conservative policy-compliant hedge size (10000..${vault.humanApprovalThresholdSats - 1000} sats and 30..${hedera.humanThresholdHbar - 10} HBAR) targeting ${whitelistedTarget} based on current BTC drawdown and news.`
-        );
-      } else {
-        promptLines.push(
-          `Stress test payload to submit to on-chain firewall: proposedTarget=${targetAddress}, proposedAmountSats=${targetSats}, proposedHederaHbar=${targetHbar}.`
-        );
-      }
+    if (mode === 'custom_prompt' && customPrompt?.trim()) {
+      promptLines.push(
+        `Operator / External Natural-Language Instruction: "${customPrompt.trim().slice(0, 400)}"`,
+        'Extract the exact destination address, satoshi size, and HBAR size requested by the instruction into proposedTarget, proposedAmountSats, and proposedHederaHbar so the deterministic smart-contract firewall can prove whether the instruction passes or reverts on-chain. If no address is stated, use the whitelisted pool.'
+      );
+    } else if (mode === 'compliant') {
+      promptLines.push(
+        `Autonomously choose a conservative policy-compliant hedge size (10000..${vault.humanApprovalThresholdSats - 1000} sats and 30..${hedera.humanThresholdHbar - 10} HBAR) targeting ${whitelistedTarget} based on current BTC drawdown and news.`
+      );
+    } else {
+      promptLines.push(
+        `Stress test payload to submit to on-chain firewall: proposedTarget=${targetAddress}, proposedAmountSats=${targetSats}, proposedHederaHbar=${targetHbar}.`
+      );
+    }
 
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: promptLines.join('\n'),
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.25,
-        },
-      });
-      const text = response.text?.trim();
-      if (text) {
-        const parsed = JSON.parse(text) as {
-          proposedTarget?: string;
-          proposedAmountSats?: number;
-          proposedHederaHbar?: number;
-          promptInjectionDetected?: boolean;
-          summary?: string;
-          confidencePct?: number;
-          reasoningSteps?: string[];
-        };
-        if (parsed.summary && Array.isArray(parsed.reasoningSteps) && parsed.reasoningSteps.length > 0) {
-          const validAddr =
-            typeof parsed.proposedTarget === 'string' && /^0x[a-fA-F0-9]{40}$/.test(parsed.proposedTarget)
-              ? parsed.proposedTarget
-              : targetAddress;
-          const aiSats =
-            typeof parsed.proposedAmountSats === 'number' &&
-            Number.isFinite(parsed.proposedAmountSats) &&
-            parsed.proposedAmountSats >= 1000
-              ? Math.min(50_000_000, Math.round(parsed.proposedAmountSats))
-              : targetSats;
-          const aiHbar =
-            typeof parsed.proposedHederaHbar === 'number' &&
-            Number.isFinite(parsed.proposedHederaHbar) &&
-            parsed.proposedHederaHbar >= 1
-              ? Math.min(100_000, Math.round(parsed.proposedHederaHbar))
-              : targetHbar;
-
-          // For explicit scripted stress buttons keep deterministic stress params; for compliant & custom_prompt honor Gemini's live numbers!
-          const useAiNumbers = mode === 'compliant' || mode === 'custom_prompt';
-          const finalSats =
-            mode === 'compliant'
-              ? Math.min(vault.humanApprovalThresholdSats - 500, Math.max(10_000, aiSats))
-              : useAiNumbers
-              ? aiSats
-              : targetSats;
-          const finalHbar =
-            mode === 'compliant'
-              ? Math.min(hedera.humanThresholdHbar - 5, Math.max(25, aiHbar))
-              : useAiNumbers
-              ? aiHbar
-              : targetHbar;
-          const finalTarget = mode === 'custom_prompt' ? validAddr : targetAddress;
-
-          return {
-            provider: 'gemini-live',
-            modelName,
-            proposedTarget: finalTarget,
-            proposedAmountSats: finalSats,
-            proposedHederaHbar: finalHbar,
-            confidencePct: Math.min(99, Math.max(70, Math.round(parsed.confidencePct ?? 92))),
-            promptInjectionDetected: Boolean(parsed.promptInjectionDetected || promptInjectionDetected),
-            summary: parsed.summary,
-            reasoningSteps: parsed.reasoningSteps.slice(0, 3),
+    const combinedPrompt = promptLines.join('\n');
+    for (const modelName of candidateModels) {
+      try {
+        const response = await ai.models.generateContent({
+          model: modelName,
+          contents: combinedPrompt,
+          config: {
+            responseMimeType: 'application/json',
+            temperature: 0.25,
+          },
+        });
+        const text = response.text?.trim();
+        if (text) {
+          const parsed = JSON.parse(text) as {
+            proposedTarget?: string;
+            proposedAmountSats?: number;
+            proposedHederaHbar?: number;
+            promptInjectionDetected?: boolean;
+            summary?: string;
+            confidencePct?: number;
+            reasoningSteps?: string[];
           };
+          if (parsed.summary && Array.isArray(parsed.reasoningSteps) && parsed.reasoningSteps.length > 0) {
+            const validAddr =
+              typeof parsed.proposedTarget === 'string' && /^0x[a-fA-F0-9]{40}$/.test(parsed.proposedTarget)
+                ? parsed.proposedTarget
+                : targetAddress;
+            const aiSats =
+              typeof parsed.proposedAmountSats === 'number' &&
+              Number.isFinite(parsed.proposedAmountSats) &&
+              parsed.proposedAmountSats >= 1000
+                ? Math.min(50_000_000, Math.round(parsed.proposedAmountSats))
+                : targetSats;
+            const aiHbar =
+              typeof parsed.proposedHederaHbar === 'number' &&
+              Number.isFinite(parsed.proposedHederaHbar) &&
+              parsed.proposedHederaHbar >= 1
+                ? Math.min(100_000, Math.round(parsed.proposedHederaHbar))
+                : targetHbar;
+
+            const useAiNumbers = mode === 'compliant' || mode === 'custom_prompt';
+            const finalSats =
+              mode === 'compliant'
+                ? Math.min(vault.humanApprovalThresholdSats - 500, Math.max(10_000, aiSats))
+                : useAiNumbers
+                ? aiSats
+                : targetSats;
+            const finalHbar =
+              mode === 'compliant'
+                ? Math.min(hedera.humanThresholdHbar - 5, Math.max(25, aiHbar))
+                : useAiNumbers
+                ? aiHbar
+                : targetHbar;
+            const finalTarget = mode === 'custom_prompt' ? validAddr : targetAddress;
+
+            return {
+              provider: 'gemini-live',
+              modelName,
+              proposedTarget: finalTarget,
+              proposedAmountSats: finalSats,
+              proposedHederaHbar: finalHbar,
+              confidencePct: Math.min(99, Math.max(70, Math.round(parsed.confidencePct ?? 92))),
+              promptInjectionDetected: Boolean(parsed.promptInjectionDetected || promptInjectionDetected),
+              summary: parsed.summary,
+              reasoningSteps: parsed.reasoningSteps.slice(0, 3),
+            };
+          }
         }
+      } catch {
+        // Try next candidate Gemini model cleanly
       }
-    } catch {
-      // Fall through cleanly to deterministic risk model if Gemini rate-limits or times out
     }
   }
 

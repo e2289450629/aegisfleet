@@ -486,7 +486,9 @@ export const VerificationWorkbench: React.FC<VerificationWorkbenchProps> = ({
                     <div className="ens-record-cell">
                       <span className="ens-record-tag">ENSIP-31 Payment &amp; HCS-14 UAID</span>
                       <span className="ens-record-val mono">
-                        {ag.ensip31.preferredAsset} ({ag.ensip31.pricePerCall})
+                        {ag.ensip31.preferredAsset.includes(ag.ensip31.pricePerCall)
+                          ? ag.ensip31.preferredAsset
+                          : `${ag.ensip31.preferredAsset} (${ag.ensip31.pricePerCall})`}
                       </span>
                     </div>
                   </div>

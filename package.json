@@ -30,6 +30,7 @@
     "viem": "^2.58.10"
   },
   "devDependencies": {
+    "@tachibtc/taurus-vault-core": "^0.4.1",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

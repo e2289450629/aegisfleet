@@ -640,7 +640,7 @@ ${Object.entries(lookupResult.records)
               <div className="section-head">
                 <span className="section-label">Deterministic GuardedBTCVault.sol Revert Rules</span>
                 <span className="mono" style={{ fontSize: '0.73rem', color: 'var(--ink-pewter)' }}>
-                  Compiled 831.8k gas
+                  Live Signet · 909.5k gas
                 </span>
               </div>
               <div className="ens-record-grid">

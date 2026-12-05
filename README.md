@@ -29,7 +29,7 @@ sentinel.aegisfleet.eth ──▶ HTTP 402 → Pay → 200 ──▶ oracle.aegi
 ### Three-Track Technical Highlights
 
 1. **Tachi Bitcoin Signet EVM (`0x54434849`)**
-   - `contracts/GuardedBTCVault.sol` compiles at **831.8k gas** (safely within Tachi's 1,000,000 gas per-tx cap).
+   - `contracts/GuardedBTCVault.sol` deployed live on Tachi Signet at **`909,469 gas`** (`3,191` runtime bytes, safely within Tachi's `1,000,000 gas` per-tx cap), alongside **`contracts/TachiSignalToken.sol` (`aSIG` ERC-20)** at `518,637 gas`.
    - Enforces hard single-tx caps (`ExceedsSingleTxLimit`), 24-hour rolling spend budgets (`ExceedsDailyLimit`), destination allowlists (`TargetNotWhitelisted`), human-in-the-loop co-sign thresholds (`RequiresHumanApproval`), x402 signal receipt linkage (`MissingX402SignalProof` + `SignalReceiptAlreadyUsed`), and an emergency circuit breaker (`VaultIsPaused`).
    - Uses `@tachibtc/tachi-sdk-ts` + `@noble/curves/secp256k1` BIP-340 Schnorr EVM signing (`buildDeployTx`, `buildCallTx`, `signEVMTx`, `sendEvmTx`, `evmCall`).
    - Exposes a genuine HTTP `402 Payment Required` endpoint (`GET /api/x402/btc-risk-signal`) returning `PAYMENT-REQUIRED` headers until settled via real Hedera `0.01 HBAR` micro-payment + EIP-712 signature.
@@ -60,6 +60,8 @@ sentinel.aegisfleet.eth ──▶ HTTP 402 → Pay → 200 ──▶ oracle.aegi
 - **Sepolia ENSv2 `UserRegistry` Subregistry**: [`0x8dd9E9915007997b7A6F211e3556712fcF939db6`](https://sepolia.etherscan.io/address/0x8dd9E9915007997b7A6F211e3556712fcF939db6) (Hosts live subnames `sentinel.aegisfleet.eth`, `oracle.aegisfleet.eth`, `executor.aegisfleet.eth` with on-chain ENSIP-25 / 26 / 28 / 31 text records)
 - **Sepolia `ERC8004AgentRegistry.sol` (3 Agents Live)**: [`0x18f6d30429a34efb871f18ccd57af47d7092cd21`](https://sepolia.etherscan.io/address/0x18f6d30429a34efb871f18ccd57af47d7092cd21)
 - **Sepolia ENSv2 `UniversalResolver` V2**: [`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`](https://sepolia.etherscan.io/address/0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe)
+- **Tachi Bitcoin Signet `GuardedBTCVault.sol` (LIVE)**: [`0x2a02960d7f7e0ce0085741ee6db8b8c1e9bb7290`](https://signet.tachibtcscan.com/address/0x2a02960d7f7e0ce0085741ee6db8b8c1e9bb7290) ([Deploy Tx](https://signet.tachibtcscan.com/tx/8047ef3517285bb01ccb17f1939fdba10c065b8b60c5a5c90b7cefa046b58ee7) · `909,469 gas`, [Genesis Allowed Rebalance Tx](https://signet.tachibtcscan.com/tx/0b175a7a80d06b297d49c2fef7c99efbb6d567ad207413795a29fcae8cf955a8) · `20,000 sats`)
+- **Tachi Bitcoin Signet `TachiSignalToken.sol` (`aSIG` ERC-20, LIVE)**: [`0xa1e8b3e604738419c929bfce732ce94d3193c935`](https://signet.tachibtcscan.com/address/0xa1e8b3e604738419c929bfce732ce94d3193c935) ([Deploy Tx](https://signet.tachibtcscan.com/tx/fb3b6e83eb2040fac8dceda75ecba290e9f2cd6139acde48906b9b14e5057a1e) · `518,637 gas`)
 - **Tachi Bitcoin Signet EVM RPC**: `https://rpc-signet.tachibtc.com` (Chain ID `0x54434849`)
 
 ---

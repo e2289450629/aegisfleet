@@ -338,7 +338,9 @@ export async function executeOrSimulateTachiGuard(params: {
           functionName: 'approveAction',
           args: [actionHash],
         });
-        const preVtxos = (await client.getAddressVtxos(pubHex)).vtxos ?? [];
+        const preVtxos = [...((await client.getAddressVtxos(pubHex)).vtxos ?? [])].sort((a, b) =>
+          BigInt(b.amount ?? 0) > BigInt(a.amount ?? 0) ? 1 : -1
+        );
         const preGas = 120_000n;
         const preFee = maxGasFeeSats({ gasLimit: preGas, gasPrice: MIN_GAS_PRICE });
         const preSpendable = preVtxos.find((v) => BigInt(v.amount ?? 0) >= preFee);
@@ -358,7 +360,18 @@ export async function executeOrSimulateTachiGuard(params: {
           const signedApprove = await signEVMTx(approveTx, (digest) =>
             schnorr.sign(digest, privBytes)
           );
+          const approveHash = await evmTxHash(signedApprove);
           await client.sendEvmTx(signedApprove);
+          // Briefly poll until approveAction commits so subsequent executeGuardedRebalance sees updated state & fresh VTXO
+          for (let attempt = 0; attempt < 6; attempt++) {
+            try {
+              const r = await client.getEvmReceipt(approveHash);
+              if (r) break;
+            } catch {
+              // pending block
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+          }
         }
       }
 
@@ -386,7 +399,9 @@ export async function executeOrSimulateTachiGuard(params: {
       }
 
       // If allowed and we have spendable VTXOs, broadcast real signed BIP-340 Schnorr EVM tx!
-      const vtxos = (await client.getAddressVtxos(pubHex)).vtxos ?? [];
+      const vtxos = [...((await client.getAddressVtxos(pubHex)).vtxos ?? [])].sort((a, b) =>
+        BigInt(b.amount ?? 0) > BigInt(a.amount ?? 0) ? 1 : -1
+      );
       const gasLimit = 260_000n;
       const feeReserve = maxGasFeeSats({ gasLimit, gasPrice: MIN_GAS_PRICE });
       const spendable = vtxos.find((v) => BigInt(v.amount ?? 0) >= feeReserve);

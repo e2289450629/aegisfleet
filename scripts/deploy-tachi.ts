@@ -73,9 +73,11 @@ async function main() {
   console.log(`[Tachi] Derived EVM Address: ${evmAddr}`);
 
   const vtxosResp = await client.getAddressVtxos(pubHex);
-  const unspent = vtxosResp.vtxos ?? [];
+  const unspent = [...(vtxosResp.vtxos ?? [])].sort((a, b) =>
+    BigInt(b.amount ?? 0) > BigInt(a.amount ?? 0) ? 1 : -1
+  );
   const totalSats = unspent.reduce((acc, v) => acc + BigInt(v.amount ?? 0), 0n);
-  console.log(`[Tachi] Unspent VTXOs: ${unspent.length}, Total: ${totalSats} sats`);
+  console.log(`[Tachi] Unspent VTXOs: ${unspent.length}, Total: ${totalSats} sats (largest=${unspent[0]?.amount ?? 0})`);
 
   if (unspent.length === 0 || totalSats < 2500n) {
     console.log('\n[Tachi] Need Signet VTXOs (>= 2,500 sats) to deploy GuardedBTCVault & TachiSignalToken.');
@@ -102,14 +104,17 @@ async function main() {
 
   const simDeploy = await client.evmCall({ from: evmAddr, data: initCode });
   console.log(`[Tachi] Simulated GuardedBTCVault deploy: status=${simDeploy.status}, gas_used=${simDeploy.gas_used}`);
+  if (simDeploy.status !== 1) {
+    throw new Error(`GuardedBTCVault deploy simulation failed: ${JSON.stringify(simDeploy)}`);
+  }
 
-  const gasLimit = BigInt(Math.min(980_000, Math.max(820_000, Number(simDeploy.gas_used || 780_000) + 120_000)));
+  const gasLimit = BigInt(Math.min(995_000, Math.max(820_000, Number(simDeploy.gas_used || 910_000) + 55_000)));
   const nonce = await client.getEvmNonce(pubHex);
   const feeReserve = maxGasFeeSats({ gasLimit, gasPrice: MIN_GAS_PRICE });
   const chosen = unspent[0];
   const changeSats = BigInt(chosen.amount) - feeReserve;
   if (changeSats < 0n) {
-    throw new Error(`First VTXO (${chosen.amount} sats) is smaller than gas reserve (${feeReserve} sats).`);
+    throw new Error(`Largest VTXO (${chosen.amount} sats) is smaller than gas reserve (${feeReserve} sats).`);
   }
 
   const deployTx = buildDeployTx({
@@ -130,14 +135,31 @@ async function main() {
   console.log('[Tachi] Broadcast response:', JSON.stringify(broadcastResp));
 
   const receipt = await waitForReceipt(client, deployHash);
+  if (receipt.status !== 1) {
+    throw new Error(`GuardedBTCVault deploy reverted on-chain: ${JSON.stringify(receipt)}`);
+  }
   const deployedVault = receipt.contract_address || expectedAddr;
-  console.log(`[Tachi] [OK] GuardedBTCVault LIVE at ${deployedVault} (status=${receipt.status}, gas=${receipt.gas_used})`);
+  const liveCode = await client.getEvmCode(deployedVault);
+  if (!liveCode.code || liveCode.code === '0x' || liveCode.code.length < 100) {
+    throw new Error(`GuardedBTCVault bytecode missing at ${deployedVault}`);
+  }
+  console.log(`[Tachi] [OK] GuardedBTCVault LIVE at ${deployedVault} (status=${receipt.status}, gas=${receipt.gas_used}, runtimeBytes=${(liveCode.code.length - 2) / 2})`);
   console.log(`[Tachi] Explorer: https://signet.tachibtcscan.com/tx/${deployHash}`);
 
-  // 1b. Deploy TachiSignalToken (aSIG ERC-20) for x402 paid BTC risk signal settlement
-  let deployedSignalToken = '';
-  const tokenVtxos = (await client.getAddressVtxos(pubHex)).vtxos ?? [];
-  if (tokenVtxos.length > 0 && BigInt(tokenVtxos[0].amount) >= 700n) {
+  // 1b. Reuse or Deploy TachiSignalToken (aSIG ERC-20) for x402 paid BTC risk signal settlement
+  let deployedSignalToken = (process.env.TACHI_SIGNAL_TOKEN_ADDRESS || '').trim();
+  if (deployedSignalToken) {
+    const existingTokenCode = await client.getEvmCode(deployedSignalToken);
+    if (!existingTokenCode.code || existingTokenCode.code === '0x') {
+      deployedSignalToken = '';
+    } else {
+      console.log(`[Tachi] [OK] Reusing verified live TachiSignalToken (aSIG) at ${deployedSignalToken}`);
+    }
+  }
+  const tokenVtxos = [...((await client.getAddressVtxos(pubHex)).vtxos ?? [])].sort((a, b) =>
+    BigInt(b.amount ?? 0) > BigInt(a.amount ?? 0) ? 1 : -1
+  );
+  if (!deployedSignalToken && tokenVtxos.length > 0 && BigInt(tokenVtxos[0].amount) >= 700n) {
     const tokenArtifact = COMPILED_CONTRACTS.TachiSignalToken;
     const tokenInit = encodeDeployData({
       abi: tokenArtifact.abi,
@@ -163,6 +185,9 @@ async function main() {
       const expectedTokenAddr = contractAddress(evmAddr, tokenNonce);
       await client.sendEvmTx(signedToken);
       const tokenReceipt = await waitForReceipt(client, tokenHash);
+      if (tokenReceipt.status !== 1) {
+        throw new Error(`TachiSignalToken deploy reverted: ${JSON.stringify(tokenReceipt)}`);
+      }
       deployedSignalToken = tokenReceipt.contract_address || expectedTokenAddr;
       console.log(
         `[Tachi] [OK] TachiSignalToken (aSIG) LIVE at ${deployedSignalToken} (tx=${tokenHash}, gas=${tokenReceipt.gas_used})`
@@ -178,7 +203,7 @@ async function main() {
     args: [DEFAULT_WHITELISTED_HEDGE_TARGET, 20_000n, receiptProof, 'Genesis compliant hedge'],
   });
   const simAllowed = await client.evmCall({ from: evmAddr, to: deployedVault, data: allowedCall });
-  console.log(`[Tachi] Live Guard Check (ALLOWED 20,000 sats): status=${simAllowed.status}`);
+  console.log(`[Tachi] Live Guard Check (ALLOWED 20,000 sats): status=${simAllowed.status}, gas=${simAllowed.gas_used}`);
 
   const rejectedCall = encodeFunctionData({
     abi: vaultArtifact.abi,
@@ -186,10 +211,12 @@ async function main() {
     args: [DEFAULT_ROGUE_UNWHITELISTED_TARGET, 95_000n, receiptProof, 'Rogue over-cap drain attempt'],
   });
   const simRejected = await client.evmCall({ from: evmAddr, to: deployedVault, data: rejectedCall });
-  console.log(`[Tachi] Live Guard Check (REJECTED rogue target/over-cap): status=${simRejected.status}`);
+  console.log(`[Tachi] Live Guard Check (REJECTED rogue target/over-cap): status=${simRejected.status}, return_data=${simRejected.return_data}`);
 
   // 3. Also send 1 live compliant rebalance tx if we still have a fresh VTXO
-  const refreshedVtxos = (await client.getAddressVtxos(pubHex)).vtxos ?? [];
+  const refreshedVtxos = [...((await client.getAddressVtxos(pubHex)).vtxos ?? [])].sort((a, b) =>
+    BigInt(b.amount ?? 0) > BigInt(a.amount ?? 0) ? 1 : -1
+  );
   if (refreshedVtxos.length > 0 && BigInt(refreshedVtxos[0].amount) >= 500n) {
     const callNonce = await client.getEvmNonce(pubHex);
     const callGasLimit = 250_000n;
@@ -209,7 +236,7 @@ async function main() {
     const callHash = await evmTxHash(signedCall);
     await client.sendEvmTx(signedCall);
     const callReceipt = await waitForReceipt(client, callHash);
-    console.log(`[Tachi] [OK] Live compliant rebalance confirmed: tx=${callHash} (status=${callReceipt.status})`);
+    console.log(`[Tachi] [OK] Live compliant rebalance confirmed: tx=${callHash} (status=${callReceipt.status}, gas=${callReceipt.gas_used})`);
   }
 
   console.log('\nAdd to .env.local:');

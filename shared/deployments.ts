@@ -54,8 +54,14 @@ export function getDeploymentConfig(env: Record<string, string | undefined> = pr
       explorerBaseUrl: 'https://signet.tachibtcscan.com',
       chainIdHex: '0x54434849',
       chainIdDecimal: 1413695561,
-      vaultAddress: clean(env.TACHI_VAULT_ADDRESS),
-      signalTokenAddress: clean(env.TACHI_SIGNAL_TOKEN_ADDRESS),
+      vaultAddress: clean(
+        env.TACHI_VAULT_ADDRESS,
+        '0x2a02960d7f7e0ce0085741ee6db8b8c1e9bb7290'
+      ),
+      signalTokenAddress: clean(
+        env.TACHI_SIGNAL_TOKEN_ADDRESS,
+        '0xa1e8b3e604738419c929bfce732ce94d3193c935'
+      ),
       officialCounterAddress: '0x44569176fb95c275d3f7334327f12c9c795fe850',
       whitelistedHedgeTarget: clean(env.TACHI_HEDGE_TARGET, DEFAULT_WHITELISTED_HEDGE_TARGET),
       rogueAttackTarget: DEFAULT_ROGUE_UNWHITELISTED_TARGET,

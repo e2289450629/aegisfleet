@@ -35,29 +35,27 @@ contract GuardedBTCVault {
 
     address public immutable owner;
     address public agent;
-
-    uint256 public maxSingleTxAmount;
-    uint256 public dailySpendLimit;
-    uint256 public humanApprovalThreshold;
-
-    uint256 public vaultReserveSats;
-    uint256 public hedgeAllocatedSats;
-    uint256 public dailySpentSats;
-    uint256 public lastResetTimestamp;
-    uint256 public totalExecutions;
     bool public paused;
+
+    uint256 internal maxSingleTxAmount;
+    uint256 internal dailySpendLimit;
+    uint256 internal humanApprovalThreshold;
+    uint256 internal vaultReserveSats;
+    uint256 internal hedgeAllocatedSats;
+    uint256 internal dailySpentSats;
+    uint256 internal lastResetTimestamp;
+    uint256 internal totalExecutions;
 
     mapping(address => bool) public allowedTargets;
     mapping(bytes32 => bool) public approvedActions;
     mapping(bytes32 => bool) public recordedSignalReceipts;
 
-    modifier onlyOwner() {
+    function _onlyOwner() internal view {
         if (msg.sender != owner) revert UnauthorizedCaller();
-        _;
     }
 
-    modifier onlyAgentOrOwner() {
-        if (msg.sender != agent && msg.sender != owner) revert UnauthorizedCaller();
+    modifier onlyOwner() {
+        _onlyOwner();
         _;
     }
 
@@ -101,10 +99,7 @@ contract GuardedBTCVault {
     }
 
     function _effectiveDailySpent() internal view returns (uint256) {
-        if (block.timestamp >= lastResetTimestamp + 1 days) {
-            return 0;
-        }
-        return dailySpentSats;
+        return block.timestamp >= lastResetTimestamp + 1 days ? 0 : dailySpentSats;
     }
 
     function checkPolicy(
@@ -112,8 +107,8 @@ contract GuardedBTCVault {
         uint256 amount,
         bytes32 signalReceiptHash
     ) external view returns (bool allowed, uint8 code, uint256 remainingDaily) {
-        uint256 currentSpent = _effectiveDailySpent();
-        remainingDaily = currentSpent >= dailySpendLimit ? 0 : dailySpendLimit - currentSpent;
+        uint256 spent = _effectiveDailySpent();
+        remainingDaily = spent >= dailySpendLimit ? 0 : dailySpendLimit - spent;
 
         if (paused) return (false, 1, remainingDaily);
         if (signalReceiptHash == bytes32(0)) return (false, 2, remainingDaily);
@@ -122,9 +117,8 @@ contract GuardedBTCVault {
         if (!allowedTargets[target]) return (false, 4, remainingDaily);
         if (amount > maxSingleTxAmount) return (false, 5, remainingDaily);
         if (amount > remainingDaily) return (false, 6, remainingDaily);
-        if (amount > humanApprovalThreshold) {
-            bytes32 actionHash = computeActionHash(target, amount, signalReceiptHash);
-            if (!approvedActions[actionHash]) return (false, 7, remainingDaily);
+        if (amount > humanApprovalThreshold && !approvedActions[computeActionHash(target, amount, signalReceiptHash)]) {
+            return (false, 7, remainingDaily);
         }
         return (true, 0, remainingDaily);
     }
@@ -134,17 +128,14 @@ contract GuardedBTCVault {
         uint256 amount,
         bytes32 signalReceiptHash,
         string calldata strategyMemo
-    ) external onlyAgentOrOwner returns (uint256 executionId) {
+    ) external returns (uint256 executionId) {
+        if (msg.sender != agent && msg.sender != owner) revert UnauthorizedCaller();
         if (paused) revert VaultIsPaused();
         if (signalReceiptHash == bytes32(0)) revert MissingX402SignalProof();
-        if (recordedSignalReceipts[signalReceiptHash]) {
-            revert SignalReceiptAlreadyUsed(signalReceiptHash);
-        }
+        if (recordedSignalReceipts[signalReceiptHash]) revert SignalReceiptAlreadyUsed(signalReceiptHash);
         if (amount == 0) revert ZeroAmount();
         if (!allowedTargets[target]) revert TargetNotWhitelisted(target);
-        if (amount > maxSingleTxAmount) {
-            revert ExceedsSingleTxLimit(amount, maxSingleTxAmount);
-        }
+        if (amount > maxSingleTxAmount) revert ExceedsSingleTxLimit(amount, maxSingleTxAmount);
 
         if (block.timestamp >= lastResetTimestamp + 1 days) {
             dailySpentSats = 0;
@@ -155,19 +146,17 @@ contract GuardedBTCVault {
 
         if (amount > humanApprovalThreshold) {
             bytes32 actionHash = computeActionHash(target, amount, signalReceiptHash);
-            if (!approvedActions[actionHash]) {
-                revert RequiresHumanApproval(actionHash, amount, humanApprovalThreshold);
-            }
+            if (!approvedActions[actionHash]) revert RequiresHumanApproval(actionHash, amount, humanApprovalThreshold);
             approvedActions[actionHash] = false;
         }
 
-        dailySpentSats += amount;
-        if (vaultReserveSats >= amount) {
-            vaultReserveSats -= amount;
+        unchecked {
+            dailySpentSats += amount;
+            if (vaultReserveSats >= amount) vaultReserveSats -= amount;
+            hedgeAllocatedSats += amount;
+            executionId = ++totalExecutions;
         }
-        hedgeAllocatedSats += amount;
         recordedSignalReceipts[signalReceiptHash] = true;
-        executionId = ++totalExecutions;
 
         emit RebalanceExecuted(executionId, target, amount, signalReceiptHash, strategyMemo);
     }

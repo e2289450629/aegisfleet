@@ -1,0 +1,13 @@
+GEMINI.md
+HANDOFF.md
+PRE_HACK_PLAN.md
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+video_work/
+tests/
+docs/
+.git/
+node_modules/
